@@ -1,0 +1,12 @@
+.venv/
+dist/
+build/
+*.spec
+__pycache__/
+*.pyc
+*.log
+data/raw/
+models/
+cache/
+results/*.pkl
+~$*
