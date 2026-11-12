@@ -109,7 +109,7 @@ def fig_resolution(src="connecticut"):
     ax[2].set_ylim(0, 1.02)
     ax[2].set_title("Installation level (mean, band = range)")
     ax[2].legend(frameon=False, fontsize=7)
-    return save(fig, "fig_resolution")
+    return save(fig, "fig_resolution" if src == "connecticut" else f"fig_resolution_{src}")
 
 
 def fig_features(src="connecticut"):
@@ -168,7 +168,7 @@ def fig_transfer():
     if not d:
         return None
     nice = lambda k: (k.replace("connecticut", "Connecticut").replace("bradbury", "Modesto")
-                      .replace("jiang_pv08", "China (Gaofen-2)"))
+                      .replace("jiang_pv08", "China (Gaofen-2)").replace("clark", "Germany (WV-3)"))
     items = [(nice(k), v["pooled"]["f1"], "within") for k, v in d["within"].items()] + \
             [(nice(k), v["pooled"]["f1"], "transfer") for k, v in d["transfer"].items()]
     fig, ax = plt.subplots(figsize=(6.5, 0.45 * len(items) + 1))
@@ -199,7 +199,11 @@ def fig_adapt():
     return save(fig, "fig_adaptation")
 
 
-ALL = [fig_models, fig_resolution, fig_features, fig_kmeans, fig_transfer, fig_adapt]
+def fig_resolution_clark():
+    return fig_resolution("clark")
+
+
+ALL = [fig_models, fig_resolution, fig_resolution_clark, fig_features, fig_kmeans, fig_transfer, fig_adapt]
 
 if __name__ == "__main__":
     for f in ALL:

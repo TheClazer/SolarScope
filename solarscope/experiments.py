@@ -263,12 +263,22 @@ def e2(source="connecticut", models_=("Bagging", "Random Forest", "Decision Tree
 
 
 # ================================================================== E3 real satellite + transfer
-def e3(model_name="Random Forest"):
+def e3(model_name="Random Forest", reuse=True):
+    """All source -> target pairs. With reuse=True, pairs already in results/e3_transfer.json are kept, so adding a
+    new dataset only runs the new pairs."""
     avail = list(D.available())
     out = {"model": model_name, "within": {}, "transfer": {}}
+    old = OUT / "e3_transfer.json"
+    if reuse and old.exists():
+        prev = json.loads(old.read_text())
+        if prev.get("model") == model_name:
+            out["within"].update(prev["within"])
+            out["transfer"].update(prev["transfer"])
     for a in avail:
         ga = D.DATASETS[a]()[0].gsd
         for b in avail:
+            if (a == b and a in out["within"]) or f"{a} → {b}" in out["transfer"]:
+                continue
             gb = D.DATASETS[b]()[0].gsd
             g = max(ga, gb)                         # compare at the coarser of the two resolutions
             da, db = prepared(a, g), prepared(b, g)
@@ -279,6 +289,7 @@ def e3(model_name="Random Forest"):
             r["gsd"] = g
             (out["within"] if a == b else out["transfer"])[a if a == b else f"{a} → {b}"] = r
             log(f"E3 {a} -> {b} @ {g:.2f} F1={r['pooled']['f1']:.3f}")
+            save("e3_transfer", out)
     save("e3_transfer", out)
     return out
 

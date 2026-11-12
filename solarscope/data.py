@@ -179,17 +179,30 @@ def _load_clark(sc):
     return img, m
 
 
-def clark(test_frac=0.3):
+def clark(test_tile=3, chip=416):
+    """Clark & Pacifici chips are centred on panels, so neighbouring chips overlap and repeat the same panels.
+    To avoid leakage: split by satellite TILE (test_tile is never trained on) and keep only chips that do not
+    overlap one another within a tile."""
+    import re
     base = ROOT / "clark"
     imgs = [f for f in glob.glob(str(base / "**" / "*native*.tif"), recursive=True)]
-    labs = {os.path.splitext(os.path.basename(f))[0]: f for f in glob.glob(str(base / "**" / "*.txt"), recursive=True)}
+    labs = {os.path.splitext(os.path.basename(f))[0]: f
+            for f in glob.glob(str(base / "**" / "*native*.txt"), recursive=True)}
+    pat = re.compile(r"native_(\d+)__x0_(\d+)_y0_(\d+)_dxdy_(\d+)")
+    chosen = {}
     out = []
-    rng = np.random.default_rng(13)
     for f in sorted(imgs):
         stem = os.path.splitext(os.path.basename(f))[0]
-        if stem in labs:
-            sp = "test" if rng.random() < test_frac else "train"
-            out.append(Scene(stem, "Clark (WorldView-3)", sp, 0.31, f, loader=_load_clark, meta={"label": labs[stem]}))
+        m = pat.search(stem)
+        if not m or stem not in labs:
+            continue
+        tile, x0, y0, size = (int(v) for v in m.groups())
+        boxes = chosen.setdefault(tile, [])
+        if any(abs(x0 - bx) < size and abs(y0 - by) < size for bx, by in boxes):
+            continue                                       # overlaps a chip we already kept
+        boxes.append((x0, y0))
+        out.append(Scene(stem, "Clark (WorldView-3)", "test" if tile == test_tile else "train", 0.31, f,
+                         loader=_load_clark, meta={"label": labs[stem], "tile": tile}))
     return out
 
 

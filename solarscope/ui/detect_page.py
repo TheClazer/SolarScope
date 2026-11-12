@@ -345,6 +345,9 @@ class DetectPage(QtWidgets.QWidget):
             self.truth_lbl.setText("This tile has no labelled panels. Any detection here is a false alarm.")
         else:
             self.truth_lbl.setText("Your own image: no ground truth to compare with.")
+        if self.source() == "clark" and not self.custom:
+            self.truth_lbl.setText(self.truth_lbl.text() + "<br><span style='font-size:8pt'>Labels are boxes, so pixel "
+                                   "scores understate quality. © 2023 Maxar Technologies, imagery under CC BY-NC 4.0.</span>")
         self.table.setRowCount(n)
         for r, ins in enumerate(sorted(a.installs, key=lambda i: -i["area_m2"])):
             for c, v in enumerate((f"{ins['area_m2']:,.1f}", f"{ins['kw']:,.1f}", f"{ins['confidence']*100:.0f}%")):

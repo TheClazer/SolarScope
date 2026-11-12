@@ -39,6 +39,7 @@ DS_ROWS = [
     ("Modesto (Duke) [1]", "Aerial ortho-imagery (USGS)", "0.30 m", "California, USA", "14 / 6 (56 / 24 quarters)", "CC0"),
     ("Jiang et al. PV08 [2]", "Satellite (Gaofen-2, Beijing-2)", "0.80 m", "China", "517 / 246", "CC BY 4.0"),
 ]
+EC = None   # set below when the Clark (real WorldView-3) resolution study exists
 
 
 # ======================================================================== results access
@@ -49,6 +50,44 @@ def load(name):
 
 E1, E2, E3, E4, E5, E6 = (load(n) for n in ("e1_connecticut", "e2_connecticut", "e3_transfer", "e4_connecticut",
                                             "e5_connecticut", "e6_adaptation"))
+EC = load("e2_clark")
+if EC:
+    from solarscope import data as _D
+    _c = _D.clark()
+    DS_ROWS.append(("Clark & Pacifici [3]", "Satellite (WorldView-3), box labels", "0.31 m", "Germany",
+                    f"{sum(s.split == 'train' for s in _c)} / {sum(s.split == 'test' for s in _c)} chips",
+                    "Labels CC BY 4.0; imagery CC BY-NC 4.0"))
+MAXAR = "© 2023 Maxar Technologies. This imagery is provided under the Creative Commons Attribution-NonCommercial 4.0 International Public License. (https://creativecommons.org/licenses/by-nc/4.0/legalcode#s3a1Ai)"
+
+
+def best_transfer_note():
+    if not E3 or not E3.get("transfer"):
+        return ""
+    k, v = max(E3["transfer"].items(), key=lambda kv: kv[1]["pooled"]["f1"])
+    if v["pooled"]["f1"] < 0.3:
+        return ""
+    a, b = k.split(" → ")
+    nice = {"connecticut": "Connecticut", "clark": "Germany (WorldView-3)", "bradbury": "Modesto", "jiang_pv08": "China (Gaofen-2)"}
+    rev = E3["transfer"].get(f"{b} → {a}")
+    return (f" The one notable exception is {nice.get(a, a)} → {nice.get(b, b)} (pixel F1 {f2(v['pooled']['f1'])}"
+            + (f"; the reverse direction reaches only {f2(rev['pooled']['f1'])}" if rev else "")
+            + "): both are about 30 cm with similar residential rooftop scenes, and the larger, more varied training source "
+            "generalises to the smaller one but not the other way round.")
+
+
+def clark_facts():
+    if not EC:
+        return None
+    ms = list(EC["matched"])
+
+    def mean(fn, part="matched"):
+        ser = [[fn(r) for r in EC[part][k]] for k in ms if EC[part].get(k)]
+        return list(np.mean(np.array(ser, float), 0)) if ser else None
+    g = EC["gsds"]
+    return {"g": g, "of": mean(lambda r: r["pooled"]["obj_f1"]), "orec": mean(lambda r: r["pooled"]["obj_recall"]),
+            "mism_of": mean(lambda r: r["pooled"]["obj_f1"], "trained_fine"),
+            "n_small": EC["matched"][ms[0]][0]["size_recall"].get("small (<15 m²)", [0, 0])[1],
+            "i80": g.index(0.8) if 0.8 in g else len(g) - 1}
 
 
 def f2(x):
@@ -368,7 +407,7 @@ def related(doc, heading):
 
 def data_section(doc, heading, sub, report=False):
     heading(doc, "Data")
-    body(doc, "Three openly licensed datasets are used (Table I). The Connecticut tiles were originally captured at 7.6 cm and "
+    body(doc, f"{['Three', 'Four'][len(DS_ROWS) > 3]} openly licensed datasets are used (Table I). The Connecticut tiles were originally captured at 7.6 cm and "
               "down-sampled by their authors to 30 cm, ‘the same resolution as most high resolution satellite imagery’ [7]; "
               "they are our main testbed because they combine satellite-like resolution with careful polygon labels. Jiang PV08 "
               "is genuine Gaofen-2 / Beijing-2 satellite imagery at 0.8 m. Modesto adds a second American city at 0.3 m. "
@@ -377,6 +416,8 @@ def data_section(doc, heading, sub, report=False):
               "model selection.")
     table(doc, ["Dataset", "Imagery", "GSD", "Region", "Train / test tiles", "Licence"], DS_ROWS,
           [3.2, 3.2, 1.1, 2.2, 1.8, 1.4] if report else None, caption="TABLE I. Datasets")
+    if EC:
+        para(doc, "WorldView-3 imagery: " + MAXAR, italic=True, size=8 if not report else 10, align="j")
     body(doc, "Panels are rare: in Connecticut only about 0.3% of pixels are panel, so accuracy is meaningless and all "
               "results are reported as precision, recall, F1 and intersection-over-union (IoU) for the panel class.")
 
@@ -423,8 +464,11 @@ def method_section(doc, heading, sub):
     body(doc, "The decision threshold of each model is chosen on the validation tiles to maximise the mean of pixel F1 and "
               "installation F1. Pixel F1 alone is dominated by a few large solar farms; installation F1 alone ignores how well "
               "outlines are traced. A true installation counts as found when at least 10% of it is detected, and a predicted "
-              "installation is correct when it overlaps any true panel. Test metrics are pooled over all test tiles; 95% "
-              "bootstrap intervals are computed over tiles.")
+              "installation is correct when it overlaps any true panel. This rule is deliberately lenient (it asks whether an "
+              "installation would be flagged for an inventory), and it favours coarse imagery slightly: detections at coarse "
+              "resolution are larger blobs that clip small installations more easily. Installation recall at coarse "
+              "resolutions should therefore be read together with installation precision and pixel F1. Test metrics are "
+              "pooled over all test tiles; 95% bootstrap intervals are computed over tiles.")
 
 
 def results_section(doc, heading, sub, fig_w, report=False):
@@ -478,17 +522,35 @@ def results_section(doc, heading, sub, fig_w, report=False):
                       "imagery from the sensor it will be used on.")
         figure(doc, "fig_resolution", "Fig. 2. Detection quality versus ground sampling distance (left), installations found by "
                                       "size (middle) and installation precision/recall (right).", fig_w)
+    CF = clark_facts()
+    if CF:
+        sub(doc, "B2. The same study on real 31 cm satellite imagery")
+        i = CF["i80"]
+        body(doc, "To check that the simulation is not misleading, the resolution study was repeated on genuine WorldView-3 "
+                  "imagery at 31 cm [3], degraded in the same way. Because chips in [3] are centred on panels and overlap, "
+                  "the split is by satellite tile (one of three tiles is held out entirely) and overlapping chips are "
+                  "discarded. Labels are bounding boxes, so only installation-level scores are interpreted, and the held-out "
+                  f"tile contains only {CF['n_small']} small (<15 m²) installations after grouping, too few for the "
+                  "size-resolved recall to be meaningful (each one moves it by about "
+                  f"{100 / max(CF['n_small'], 1):.0f} points). "
+                  f"Retrained for each resolution, the mean installation F1 is {f2(CF['of'][0])} at 31 cm and "
+                  f"{f2(CF['of'][i])} at 80 cm (installations found: {pct(CF['orec'][0])} and {pct(CF['orec'][i])})"
+                  + (f"; a 31 cm detector applied to 80 cm without retraining reaches {f2(CF['mism_of'][i])}." if CF['mism_of'] else ".")
+                  + (" The real satellite data reproduce the pattern of the simulation." if CF['mism_of'] and CF['mism_of'][i] < CF['of'][i] - 0.05
+                     else " On real satellite data the gap between retrained and non-retrained detectors is smaller than in the simulation."))
+        figure(doc, "fig_resolution_clark", "Fig. 2b. Resolution study on real WorldView-3 imagery (31 cm, Germany).", fig_w)
     sub(doc, "C. Real satellite imagery and transfer")
     if E3:
         rows = [(k.replace("jiang_pv08", "China (Gaofen-2)").replace("connecticut", "Connecticut")
-                 .replace("bradbury", "Modesto"), f"{v['gsd']:.2f}", f2(v["pooled"]["f1"]), f2(v["pooled"]["obj_f1"]))
+                 .replace("bradbury", "Modesto").replace("clark", "Germany (WV-3)"), f"{v['gsd']:.2f}", f2(v["pooled"]["f1"]), f2(v["pooled"]["obj_f1"]))
                 for k, v in list(E3["within"].items()) + list(E3["transfer"].items())]
         table(doc, ["Train → test", "GSD (m)", "Pixel F1", "Inst. F1"], rows,
               caption="TABLE IV. Within-source and cross-source results (random forest)")
         body(doc, "On genuine Gaofen-2 satellite imagery the detector works when trained on the same source, confirming that the "
                   "features carry over from aerial to satellite data. Across sources, performance drops sharply: illumination, "
                   "season, roof materials and sensor colour response all shift the feature distributions. This matches "
-                  "recent findings for deep models [9] and shows that resolution is not the only obstacle to national mapping.")
+                  "recent findings for deep models [9] and shows that resolution is not the only obstacle to national mapping."
+                  + best_transfer_note())
         figure(doc, "fig_transfer", "Fig. 3. Same-source (green) versus cross-source (red) performance.", fig_w * 0.75)
     sub(doc, "D. Which visual evidence matters?")
     if E4:
@@ -555,8 +617,10 @@ def discussion(doc, heading):
         "mapping with a mix of satellites therefore needs training data at each sensor resolution, or resolution-aware "
         "training.",
         "**Simulated versus real satellites.** Area-averaged aerial imagery reproduces sampling but not atmospheric haze, "
-        "off-nadir viewing, pan-sharpening artefacts or sensor noise, so the curves are an optimistic bound. The real "
-        "Gaofen-2 results support the trend; adding the 31 cm WorldView-3 labels of [3] is the next step.",
+        "off-nadir viewing, pan-sharpening artefacts or sensor noise, so the curves are an optimistic bound. "
+        + ("The repetition on real 31 cm WorldView-3 imagery (Section B2) and the real Gaofen-2 results are the check on "
+           "this; a larger labelled real-satellite dataset would strengthen it further." if EC else
+           "The real Gaofen-2 results support the trend; adding the 31 cm WorldView-3 labels of [3] is the next step."),
         "**Classical versus deep models.** CNNs are known to outperform hand-crafted features [6]; our aim was to make the "
         "effect of resolution measurable and explainable. A U-Net [15] baseline is planned as an extension.",
         "**Indian context.** No public rooftop PV labels exist for India. Dense roofs, black water tanks and dark slabs are "

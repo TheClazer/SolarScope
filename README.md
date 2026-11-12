@@ -37,7 +37,7 @@ from-scratch machine learning, and asks a research question: **how sharp must sa
 | Connecticut (SolarMapper) | 0.30 m | CC BY 4.0 | figshare 18982199 → `data/raw/connecticut/` |
 | Modesto (Bradbury et al.) | 0.30 m | CC0 | figshare 3385789 + labels 3385780 → `data/raw/bradbury/` |
 | Jiang et al. PV08 (Gaofen-2) | 0.80 m | CC BY 4.0 | zenodo 5171712 (PV08.z01, .z02, .zip; extract with 7-Zip into `data/raw/jiang/extracted/`) |
-| Clark & Pacifici (WorldView-3, optional) | 0.31 m | labels CC BY 4.0 | labels figshare 22081091; images via Vantor's sample form → `data/raw/clark/` |
+| Clark & Pacifici (WorldView-3) | 0.31 m | labels CC BY 4.0, imagery CC BY-NC 4.0 | labels figshare 22081091; image chips via Vantor's solar-panel sample form → `data/raw/clark/` (extract `image_chips/image_chips_native`, unzip `labels.zip` into `labels/`) |
 
 `bash data/download.sh` fetches the open sets (figshare sometimes refuses automated downloads; retry or use the browser).
 
@@ -48,3 +48,5 @@ python -m solarscope.experiments        # E1–E6 (about 2–3 h on a laptop; fe
 python -m solarscope.figures            # figures/
 python docs/make_docs.py                # paper + report (numbers are read from results/)
 ```
+
+**Imagery attribution (WorldView-3 chips):** © 2023 Maxar Technologies. This imagery is provided under the Creative Commons Attribution-NonCommercial 4.0 International Public License. (https://creativecommons.org/licenses/by-nc/4.0/legalcode#s3a1Ai)
