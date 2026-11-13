@@ -7,6 +7,15 @@ Aiman Suhana (1RV25CY400). Guide: Prof. Mekhala Vinod Purohit.
 SolarScope finds solar panel installations in very-high-resolution overhead imagery with interpretable,
 from-scratch machine learning, and asks a research question: **how sharp must satellite imagery be?**
 
+![Detect screen: 97 installations found on a Connecticut test tile at 30 cm](docs/screenshots/detect.png)
+*Detect: panels found on an unseen 30 cm test tile, with count, area, estimated capacity and accuracy against the human labels.*
+
+![Why here? panel explaining one detection](docs/screenshots/why.png)
+*Why here?: click any spot to see which clues (colour, texture, geometry, context) made the model call it a panel.*
+
+![Lab screen: the resolution study](docs/screenshots/lab.png)
+*Lab: the resolution study, i.e. how detection holds up from 30 cm to 120 cm per pixel, with and without retraining.*
+
 ## What is in here
 
 | Path | What |
