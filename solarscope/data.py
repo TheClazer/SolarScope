@@ -57,7 +57,9 @@ class Scene:
         h, w = img.shape[:2]
         size = (max(8, int(round(w * s))), max(8, int(round(h * s))))
         im2 = np.array(Image.fromarray(img).resize(size, Image.BOX))
-        m2 = np.array(Image.fromarray((msk * 255).astype(np.uint8)).resize(size, Image.BOX)) >= 128
+        if msk is None:
+            return im2, None
+        m2 =np.array(Image.fromarray((msk * 255).astype(np.uint8)).resize(size, Image.BOX)) >= 128
         return im2, m2
 
 
@@ -147,7 +149,7 @@ def _load_img_mask(sc):
 
 
 def jiang_pv08(test_frac=0.3):
-    base = ROOT / "jiang" / "extracted"
+    base = ROOT / "jiang" / "extracted" / "PV08"
     imgs = [f for f in glob.glob(str(base / "**" / "*.*"), recursive=True)
             if f.lower().endswith((".bmp", ".png", ".jpg", ".tif")) and "label" not in f.lower()]
     out = []
@@ -209,9 +211,61 @@ def clark(test_tile=3, chip=416):
 DATASETS = {"connecticut": connecticut, "bradbury": bradbury, "jiang_pv08": jiang_pv08, "clark": clark}
 
 
-def available():
+# ---------------------------------------------------------------- Bengaluru: RVCE campus (test) + Peenya (train)
+def _mask_from_labels(size, path):
+    import json
+    from PIL import ImageDraw
+    L = json.load(open(path))
+    m = Image.new("L", size, 0)
+    d = ImageDraw.Draw(m)
+    for p in L.get("polygons", []):
+        d.polygon([tuple(x) for x in p], fill=1)
+    for b in L.get("boxes", []):
+        d.rectangle(b, fill=1)
+    return np.array(m).astype(bool)
+
+
+def _load_bengaluru(sc):
+    im = Image.open(sc.path).convert("RGB")
+    msk = _mask_from_labels(im.size, sc.meta["labels"])
+    x0, y0, x1, y1 = sc.meta.get("crop", (0, 0, im.width, im.height))
+    return np.array(im)[y0:y1, x0:x1], msk[y0:y1, x0:x1]
+
+
+def bengaluru(chip=400, pv01=False):
+    """Esri World Imagery (zoom 19, ~0.29 m, Maxar-class satellite) of Bengaluru, with panel outlines drawn by the
+    project team (AI-assisted). Peenya Industrial Area chips train the detector; the RVCE campus is never trained on
+    and is the test scene. Demo only: kept out of DATASETS, so the paper's experiments ignore it."""
+    import json
+    d = ROOT / "rvce"
+    if not (d / "rvce_campus.png").exists():
+        return []
+    m = json.load(open(d / "meta.json"))
+    g = float(m["gsd"])
+    meta = {"attribution": m["attribution"]}
+    out = [Scene("RVCE campus", "rvce", "test", g, path=str(d / "rvce_campus.png"), loader=_load_bengaluru,
+                 meta={**meta, "labels": str(d / "labels.json")})]
+    for tp in sorted((d / "train").glob("*.png")):           # Bengaluru training areas, each with <name>.json
+        W, H = Image.open(tp).size
+        for y in range(0, H - chip // 2, chip):
+            for x in range(0, W - chip // 2, chip):
+                out.append(Scene(f"{tp.stem}_{y // chip}_{x // chip}", "rvce", "train", g, path=str(tp),
+                                 loader=_load_bengaluru,
+                                 meta={**meta, "labels": str(tp.with_suffix(".json")),
+                                       "crop": (x, y, min(x + chip, W), min(y + chip, H))}))
+    # Jiang et al. PV01: rooftop panels (flat concrete, steel tile, brick roofs) from 0.1 m UAV orthophotos, CC BY 4.0
+    for f in (sorted(glob.glob(str(ROOT / "jiang" / "extracted" / "PV01" / "*" / "*_label.bmp"))) if pv01 else []):
+        out.append(Scene(os.path.basename(f)[:-10], "rvce", "train", 0.10, f.replace("_label", ""),
+                         loader=_load_img_mask, meta={"mask": f}))
+    return out
+
+
+DEMOS = {"rvce": bengaluru}             # shown first in the app, kept out of DATASETS so experiments ignore them
+
+
+def available(demos=False):
     out = {}
-    for k, fn in DATASETS.items():
+    for k, fn in ({**DEMOS, **DATASETS} if demos else DATASETS).items():
         try:
             s = fn()
         except Exception:

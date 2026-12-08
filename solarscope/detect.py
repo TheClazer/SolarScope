@@ -115,3 +115,37 @@ def evaluate_scene(model, img, mask, gsd, threshold=0.5, with_objects=True):
     if with_objects:
         s.update(object_scores(pred, mask, gsd=gsd))
     return s, prob, pred
+
+
+# ------------------------------------------------------------------ object-based fill (OBIA)
+MAX_OBJECT_M2 = 4000      # bigger uniform regions are roofs, roads or fields, not one panel array
+
+
+def colour_segments(image, gsd, k=10, seed=0):
+    """Split the image into objects: K-means on smoothed colour, then connected regions of each colour class."""
+    from .ml.unsupervised import KMeans
+    sm = ndi.median_filter(image.astype(np.float32), size=(3, 3, 1))
+    Z = sm.reshape(-1, 3) / 255.0
+    rng = np.random.default_rng(seed)
+    km = KMeans(k, seed=seed).fit(Z[rng.choice(len(Z), min(20000, len(Z)), replace=False)])
+    cls = km.predict(Z).reshape(image.shape[:2])
+    seg = np.zeros(image.shape[:2], np.int32)
+    nxt = 0
+    for c in range(k):
+        lab, n = ndi.label(cls == c)
+        seg[lab > 0] = lab[lab > 0] + nxt
+        nxt += n
+    return seg
+
+
+def object_fill(pred, prob, image, gsd, obj_threshold):
+    """Grow pixel detections to whole objects: an object whose mean panel probability reaches obj_threshold is
+    marked panel in full. Fixes per-pixel classifiers that only fire on the edges of large uniform arrays."""
+    seg = colour_segments(image, gsd)
+    n = seg.max()
+    idx = np.arange(1, n + 1)
+    area = ndi.sum(np.ones_like(prob), seg, idx) * gsd * gsd
+    mean_p = ndi.mean(prob, seg, idx)
+    keep = (mean_p >= obj_threshold) & (area >= MIN_AREA_M2) & (area <= MAX_OBJECT_M2)
+    filled = np.concatenate([[False], keep])[seg]
+    return clean_mask(np.where(pred | filled, 1.0, 0.0), gsd, 0.5)

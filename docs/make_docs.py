@@ -23,7 +23,7 @@ from solarscope.detect import KW_PER_M2, MIN_AREA_M2, GROUP_GAP_M  # noqa: E402
 
 RES, FIG, SHOTS, OUT = ROOT / "results", ROOT / "figures", ROOT / "docs" / "screenshots", ROOT / "docs"
 
-TITLE = "How Sharp Must Satellite Imagery Be? Interpretable Detection of Solar Panel Installations in High-Resolution Imagery"
+TITLE = "Automated Detection of Solar Panel Installations Using High-Resolution Satellite Images: How Sharp Must the Imagery Be?"
 TOPIC = "Automated Detection of Solar Panel Installations Using High-Resolution Satellite Images"
 AUTHORS = [("Pooja Nagesh", "1RV24CY038"), ("Rayyan Shaikh", "1RV24CY044"), ("Aiman Suhana", "1RV25CY400")]
 GUIDE = ("Prof. Mekhala Vinod Purohit", "Assistant Professor")

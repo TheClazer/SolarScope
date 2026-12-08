@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from . import data as D
-from .detect import probability_map, clean_mask, installations, object_scores
+from .detect import probability_map, clean_mask, installations, object_scores, object_fill
 from .features import feature_maps, sample_training, N_FEATURES
 from .ml import tree, models  # noqa: F401
 from .ml.base import make_model
@@ -48,13 +48,20 @@ class Detector:
         self.model = E.fit(self.name, X, y)
 
 
+# object-based fill for sources whose arrays fill whole roofs; threshold chosen on that source's validation chips
+OBJECT_FILL = {"rvce": 0.25}
+
+
 def train_detector(source, name, gsd, report=None):
     key = f"{source}_{name.replace(' ', '')}_{gsd:.2f}.pkl"
     CACHE.mkdir(exist_ok=True)
     p = CACHE / key
     if p.exists():
         with open(p, "rb") as f:
-            return pickle.load(f)
+            det = pickle.load(f)
+        if source in OBJECT_FILL:
+            det.obj_threshold = OBJECT_FILL[source]
+        return det
     # same data, training and threshold selection as the experiments (shares their feature cache)
     from . import experiments as E
     if report:
@@ -69,6 +76,8 @@ def train_detector(source, name, gsd, report=None):
     th = E.tune_threshold(model, d)
     keep = np.random.default_rng(0).choice(len(y), min(len(y), 60_000), replace=False)
     det = Detector(name, model, th, X[keep], y[keep], gsd, source)
+    if source in OBJECT_FILL:
+        det.obj_threshold = OBJECT_FILL[source]
     with open(p, "wb") as f:
         pickle.dump(det, f)
     return det
@@ -86,6 +95,8 @@ class Analysis:
     def update(self):
         self.prob = probability_map(self.det.model, self.image, self.gsd, feats=self.feats)
         self.pred = clean_mask(self.prob, self.gsd, self.det.threshold)
+        if getattr(self.det, "obj_threshold", None) is not None:      # object-based fill (Bengaluru detector)
+            self.pred = object_fill(self.pred, self.prob, self.image, self.gsd, self.det.obj_threshold)
         self.installs = installations(self.pred, self.gsd, self.prob)
         self.scores = None
         if self.truth is not None and self.truth.any():

@@ -17,7 +17,7 @@ from ..experiments import GSDS
 GROUP_COLORS = {"colour": "#2563EB", "texture": "#9333EA", "geometry": "#EA580C", "context": "#0891B2"}
 SENSOR = {0.30: "WorldView-3 / Maxar class", 0.40: "Pléiades Neo class", 0.50: "Pléiades / WorldView-2 class",
           0.65: "SuperView class", 0.80: "Gaofen-2 class", 1.00: "Gaofen / Cartosat class", 1.20: "Coarse VHR"}
-DATASET_NAMES = {"connecticut": "Connecticut, USA (30 cm)", "bradbury": "Modesto, USA (30 cm)",
+DATASET_NAMES = {"rvce": "RVCE campus, Bengaluru (29 cm)", "connecticut": "Connecticut, USA (30 cm)", "bradbury": "Modesto, USA (30 cm)",
                  "jiang_pv08": "China, Gaofen-2 satellite (80 cm)", "clark": "Germany, WorldView-3 satellite (31 cm)"}
 
 
@@ -25,7 +25,7 @@ class DetectPage(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
         self.setObjectName("page")
-        self.datasets = D.available()
+        self.datasets = D.available(demos=True)
         self.scene = None
         self.custom = None                 # (name, image) of a user-opened image
         self.analysis = None
@@ -210,6 +210,11 @@ class DetectPage(QtWidgets.QWidget):
     def source(self):
         return self.ds_box.currentData()
 
+    def det_source(self):
+        """Dataset whose detector is used. Unlabelled demo scenes borrow one (RVCE uses Connecticut)."""
+        sc = self.datasets.get(self.source(), [None])[0]
+        return (sc.meta.get("detector") if sc else None) or self.source()
+
     def _fill_scenes(self):
         self.sc_box.blockSignals(True)
         self.sc_box.clear()
@@ -271,7 +276,7 @@ class DetectPage(QtWidgets.QWidget):
         self.view.set_image(img, fit=fit or self.view.shape is None, scale=scale)
         self.token += 1
         tok = self.token
-        src, name = self.source(), self.model_box.currentText()
+        src, name = self.det_source(), self.model_box.currentText()
         key = (src, name, round(gsd, 2))
         self._busy(True, f"Finding panels with {name} at {gsd*100:.0f} cm…")
 
@@ -336,15 +341,22 @@ class DetectPage(QtWidgets.QWidget):
         self.kpi["n"].setText(f"{n}")
         self.kpi["area"].setText(f"{area:,.0f} m²")
         self.kpi["kw"].setText(f"{area * 0.2:,.0f} kW")
+        bengaluru = self.source() == "rvce" and not self.custom
         if a.scores:
             s = a.scores
+            who = "the team's panel outlines" if bengaluru else "the human labels"
             self.truth_lbl.setText(
-                f"Against the human labels: found <b>{s['obj_recall']*100:.0f}%</b> of {s['n_true']} installations · "
+                f"Against {who}: found <b>{s['obj_recall']*100:.0f}%</b> of {s['n_true']} installations · "
                 f"<b>{s['obj_precision']*100:.0f}%</b> of detections are real · pixel F1 <b>{s['f1']:.2f}</b>")
         elif a.truth is not None:
             self.truth_lbl.setText("This tile has no labelled panels. Any detection here is a false alarm.")
         else:
             self.truth_lbl.setText("Your own image: no ground truth to compare with.")
+        if bengaluru:
+            seen = "a test scene never used in training" if self.scene.split == "test" else "a training chip"
+            self.truth_lbl.setText(self.truth_lbl.text() + f"<br><span style='font-size:8pt'>Trained on Peenya, "
+                                   f"Electronic City and Whitefield (Bengaluru), with object-based fill; this is {seen}. Outlines drawn by the project team "
+                                   f"(AI-assisted). {self.scene.meta['attribution']}.</span>")
         if self.source() == "clark" and not self.custom:
             self.truth_lbl.setText(self.truth_lbl.text() + "<br><span style='font-size:8pt'>Labels are boxes, so pixel "
                                    "scores understate quality. © 2023 Maxar Technologies, imagery under CC BY-NC 4.0.</span>")
@@ -435,6 +447,6 @@ class DetectPage(QtWidgets.QWidget):
             return
         a.det.corrections = []
         self.view.clear_marks()
-        key = (self.source(), self.model_box.currentText(), round(a.gsd, 2))
+        key = (self.det_source(), self.model_box.currentText(), round(a.gsd, 2))
         self.detectors.pop(key, None)
         self.analyse()

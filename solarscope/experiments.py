@@ -52,7 +52,7 @@ def save(name, obj):
 
 # ------------------------------------------------------------------ data preparation (cached)
 def splits(source, seed=0):
-    scenes = D.DATASETS[source]()
+    scenes = {**D.DEMOS, **D.DATASETS}[source]()
     train = [s for s in scenes if s.split == "train"]
     test = [s for s in scenes if s.split == "test"]
     rng = np.random.default_rng(seed)

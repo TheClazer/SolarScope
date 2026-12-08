@@ -116,7 +116,8 @@ def prepare_scene(scene, gsd, train, per_scene_pos=2500, neg_ratio=8, max_points
         dark = neg[flat[neg, IDX_BRIGHT] < np.quantile(flat[neg, IDX_BRIGHT], 0.15)]
         blue = neg[flat[neg, IDX_BLUE] > np.quantile(flat[neg, IDX_BLUE], 0.85)]
         hard = np.unique(np.concatenate([dark, blue]))
-        k_hard = min(len(hard), int(n_neg * 0.6))
+        # Bengaluru labels are drawn by hand and miss some panels, so its darkest unlabelled pixels are often panels
+        k_hard = 0 if scene.source == "rvce" else min(len(hard), int(n_neg * 0.6))
         negs = np.concatenate([rng.choice(hard, k_hard, replace=False) if k_hard else np.array([], int),
                                rng.choice(neg, min(len(neg), n_neg - k_hard), replace=False)])
         idx = np.concatenate([pos, negs])
