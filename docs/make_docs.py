@@ -25,7 +25,7 @@ RES, FIG, SHOTS, OUT = ROOT / "results", ROOT / "figures", ROOT / "docs" / "scre
 
 TITLE = "Automated Detection of Solar Panel Installations Using High-Resolution Satellite Images: How Sharp Must the Imagery Be?"
 TOPIC = "Automated Detection of Solar Panel Installations Using High-Resolution Satellite Images"
-AUTHORS = [("Pooja Nagesh", "1RV24CY038"), ("Rayyan Shaikh", "1RV24CY044"), ("Aiman Suhana", "1RV25CY400")]
+AUTHORS = [("Rayyan Shaikh", "1RV24CY044"), ("Pooja Nagesh", "1RV24CY038"), ("Aiman Suhana", "1RV25CY400")]
 GUIDE = ("Prof. Mekhala Vinod Purohit", "Assistant Professor")
 DEPT = "Department of Computer Science and Engineering (Cyber Security)"
 COLLEGE = "RV College of Engineering, Bengaluru"
@@ -51,12 +51,18 @@ def load(name):
 E1, E2, E3, E4, E5, E6 = (load(n) for n in ("e1_connecticut", "e2_connecticut", "e3_transfer", "e4_connecticut",
                                             "e5_connecticut", "e6_adaptation"))
 EC = load("e2_clark")
+RV = load("rvce_case")          # Bengaluru case study (docs/rvce_case.py); None when the RVCE data is not present
+ESRI = "Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community (Esri World Imagery)."
 if EC:
     from solarscope import data as _D
     _c = _D.clark()
     DS_ROWS.append(("Clark & Pacifici [3]", "Satellite (WorldView-3), box labels", "0.31 m", "Germany",
                     f"{sum(s.split == 'train' for s in _c)} / {sum(s.split == 'test' for s in _c)} chips",
                     "Labels CC BY 4.0; imagery CC BY-NC 4.0"))
+if RV:
+    DS_ROWS.append(("Bengaluru case study (this work)", "Satellite basemap (Esri World Imagery, zoom 19)", "≈0.29 m",
+                    "Bengaluru, India", f"{RV['n_train_chips'] + RV['n_val_chips']} chips / RVCE campus",
+                    "Imagery © Esri and providers; labels by the authors"))
 MAXAR = "© 2023 Maxar Technologies. This imagery is provided under the Creative Commons Attribution-NonCommercial 4.0 International Public License. (https://creativecommons.org/licenses/by-nc/4.0/legalcode#s3a1Ai)"
 
 
@@ -172,6 +178,8 @@ def base_styles(doc, font="Times New Roman", size=10):
 
 
 def para(doc, text="", bold=False, italic=False, size=None, align=None, after=None, before=None, keep=False):
+    if isinstance(doc, TexDoc):
+        return doc.para(text, bold=bold, italic=italic, small=bool(size and size < 10))
     p = doc.add_paragraph()
     if text:
         add_runs(p, text, bold=bold, italic=italic, size=size)
@@ -210,10 +218,14 @@ def add_runs(p, text, bold=False, italic=False, size=None):
 
 
 def body(doc, text, align="j"):
+    if isinstance(doc, TexDoc):
+        return doc.para(text)
     return para(doc, text, align=align)
 
 
 def bullets(doc, items):
+    if isinstance(doc, TexDoc):
+        return doc.items(items, "itemize")
     for it in items:
         p = doc.add_paragraph(style="List Bullet")
         add_runs(p, it)
@@ -221,6 +233,8 @@ def bullets(doc, items):
 
 
 def numbered(doc, items):
+    if isinstance(doc, TexDoc):
+        return doc.items(items, "enumerate")
     for it in items:
         p = doc.add_paragraph(style="List Number")
         add_runs(p, it)
@@ -236,6 +250,8 @@ def shade(cell, hex_fill):
 
 
 def table(doc, header, rows, widths_cm=None, size=8, caption=None):
+    if isinstance(doc, TexDoc):
+        return doc.table(header, rows, caption)
     if caption:
         para(doc, caption, size=size, align="c", after=2, keep=True)
     t = doc.add_table(rows=1, cols=len(header))
@@ -263,6 +279,8 @@ def figure(doc, name, caption, width_cm, folder=FIG):
     p = folder / f"{name}.png"
     if not p.exists():
         return False
+    if isinstance(doc, TexDoc):
+        return doc.figure(p, caption)
     para_ = doc.add_paragraph()
     para_.alignment = WD_ALIGN_PARAGRAPH.CENTER
     para_.add_run().add_picture(str(p), width=Cm(width_cm))
@@ -324,6 +342,12 @@ REFS = [
 ]
 
 
+ACK = (f"The authors thank {GUIDE[0]}, {DEPT}, {COLLEGE}, for guidance, and the creators of the openly licensed "
+       "datasets used in this work. AI-based assistance (Anthropic Claude) was used for parts of the software "
+       "development, for drafting and editing text, and for drafting the Bengaluru panel outlines; the authors reviewed "
+       "and take responsibility for all content.")
+
+
 def abstract_text():
     name, b = best_e1()
     parts = [
@@ -360,6 +384,12 @@ def abstract_text():
                          + ((", and a few hundred user corrections recover part of the gap." if E6 and E6["f1"][-1] - E6["f1"][0] > 0.1
                              else "; up to 200 correction clicks do not close this gap, whereas training on the target "
                                   "region's own labels does.") if E6 else "."))
+    if RV:
+        d = RV["detectors"]
+        blr = d["Trained in Bengaluru + object fill"]
+        parts.append(f" On a small case study of the RV College of Engineering campus in Bengaluru ({RV['n_true']} installations), "
+                     "detectors trained in the USA and Germany find none of them, while one trained on other Bengaluru areas "
+                     f"with an object-based fill step finds {pct(blr['obj_recall'])}.")
     parts.append(" All methods are packaged in SolarScope, an interactive desktop application that explains every detection.")
     return "".join(parts)
 
@@ -386,6 +416,8 @@ def intro(doc, heading):
         "neighbours, naive Bayes, logistic regression, bagging, random forest and AdaBoost.",
         "**Transfer, interpretability and correction experiments** across the USA (aerial) and China (Gaofen-2 satellite), "
         "with feature-group ablation, unsupervised K-means segmentation and few-click human correction.",
+        "**A Bengaluru case study** on the RV College of Engineering campus, testing whether foreign detectors carry "
+        "over to Indian rooftops and what local training data achieves.",
         "**SolarScope**, an open interactive application that shows detections, explains each decision and learns from corrections.",
     ])
 
@@ -418,6 +450,10 @@ def data_section(doc, heading, sub, report=False):
           [3.2, 3.2, 1.1, 2.2, 1.8, 1.4] if report else None, caption="TABLE I. Datasets")
     if EC:
         para(doc, "WorldView-3 imagery: " + MAXAR, italic=True, size=8 if not report else 10, align="j")
+    if RV:
+        body(doc, "For the Bengaluru case study (Results, subsection G), basemap imagery of four areas was obtained at zoom level 19 "
+                  "(about 0.29 m per pixel at Bengaluru's latitude; the provider does not state the sensor or acquisition "
+                  "date) and panel arrays were outlined by the authors with AI assistance. " + ESRI)
     body(doc, "Panels are rare: in Connecticut only about 0.3% of pixels are panel, so accuracy is meaningless and all "
               "results are reported as precision, recall, F1 and intersection-over-union (IoU) for the panel class.")
 
@@ -551,7 +587,7 @@ def results_section(doc, heading, sub, fig_w, report=False):
                   "season, roof materials and sensor colour response all shift the feature distributions. This matches "
                   "recent findings for deep models [9] and shows that resolution is not the only obstacle to national mapping."
                   + best_transfer_note())
-        figure(doc, "fig_transfer", "Fig. 3. Same-source (green) versus cross-source (red) performance.", fig_w * 0.75)
+        figure(doc, "fig_transfer", "Fig. 3. Same-source (dark) versus cross-source (amber) performance.", fig_w * 0.75)
     sub(doc, "D. Which visual evidence matters?")
     if E4:
         r30 = E4["by_gsd"].get("0.3") or next(iter(E4["by_gsd"].values()))
@@ -605,6 +641,37 @@ def results_section(doc, heading, sub, fig_w, report=False):
                      "the ‘Mark panel / Mark not panel’ tools are therefore best used to refine a detector trained for "
                      "the same region."))
         figure(doc, "fig_adaptation", "Fig. 6. F1 on the new city as correction clicks are added.", fig_w * 0.6)
+    if RV:
+        sub(doc, "G. Case study: the RVCE campus, Bengaluru")
+        d = RV["detectors"]
+        us, de, blr = (d["Trained in Connecticut, USA"], d["Trained in Germany (WorldView-3)"],
+                       d["Trained in Bengaluru + object fill"])
+        vf = RV["object_fill"]["val_pixel_f1"]
+        found = round(blr["obj_recall"] * RV["n_true"])
+        body(doc, "No public rooftop PV labels exist for India [10], so we built a small case study. The RV College of "
+                  f"Engineering campus ({RV['n_true']} installations after grouping) is used only for testing; three other "
+                  "areas of Bengaluru (Peenya Industrial Area, Electronic City and Whitefield) give "
+                  f"{RV['n_train_chips']} training and {RV['n_val_chips']} validation chips of 400 × 400 pixels. "
+                  f"Detectors trained in Connecticut and on WorldView-3 imagery of Germany find "
+                  f"{round(us['obj_recall'] * RV['n_true'])} and {round(de['obj_recall'] * RV['n_true'])} of the campus "
+                  "installations (Fig. 7): Indian rooftops, with flat concrete slabs, water tanks and tilted arrays on frames, "
+                  "look different from the training regions.")
+        body(doc, "Trained on the Bengaluru areas, a random forest marked mainly the edges of large uniform arrays, because "
+                  "the interiors of these arrays lack the fine texture its features rely on. We therefore added an "
+                  "object-based step: the image is segmented by K-means on smoothed colour followed by connected "
+                  "components, and every segment whose mean panel probability exceeds a threshold is marked as panel in "
+                  f"full. With the threshold ({RV['object_fill']['threshold']:.2f}) chosen on the validation chips, "
+                  f"validation pixel F1 rose from {f2(vf['pixel only'])} to {f2(vf['object fill'])}. Because the hand-drawn "
+                  "outlines may miss panels, hard-negative sampling was not used for these areas. On the RVCE campus "
+                  f"the detector finds {found} of {RV['n_true']} installations ({pct(blr['obj_recall'])}) with pixel F1 "
+                  f"{f2(blr['f1'])}, but only {pct(blr['obj_precision'])} of its detections are real panels: bus roofs in a "
+                  "depot, dark slabs and water tanks remain false alarms. The test set is small, its labels were drawn by the "
+                  "authors, and the campus was also inspected while comparing early design variants, so these numbers are "
+                  "indicative. They nevertheless reproduce the cross-region finding of subsection C on Indian data: a "
+                  "detector must be trained for the region it will map.")
+        figure(doc, "fig_rvce", "Fig. 7. RVCE campus, Bengaluru: detections of the Bengaluru detector (amber) and the "
+                                "authors' outlines (green), and installations found by detectors trained in three regions. "
+                                + ESRI, fig_w)
 
 
 def discussion(doc, heading):
@@ -618,13 +685,17 @@ def discussion(doc, heading):
         "training.",
         "**Simulated versus real satellites.** Area-averaged aerial imagery reproduces sampling but not atmospheric haze, "
         "off-nadir viewing, pan-sharpening artefacts or sensor noise, so the curves are an optimistic bound. "
-        + ("The repetition on real 31 cm WorldView-3 imagery (Section B2) and the real Gaofen-2 results are the check on "
+        + ("The repetition on real 31 cm WorldView-3 imagery and the real Gaofen-2 results are the check on "
            "this; a larger labelled real-satellite dataset would strengthen it further." if EC else
            "The real Gaofen-2 results support the trend; adding the 31 cm WorldView-3 labels of [3] is the next step."),
         "**Classical versus deep models.** CNNs are known to outperform hand-crafted features [6]; our aim was to make the "
         "effect of resolution measurable and explainable. A U-Net [15] baseline is planned as an extension.",
-        "**Indian context.** No public rooftop PV labels exist for India. Dense roofs, black water tanks and dark slabs are "
-        "likely look-alikes; a small labelled test set from Indian cities would test transfer where it matters most.",
+        ("**Indian context.** The Bengaluru case study confirms that foreign detectors fail on Indian rooftops and that "
+         "local training data helps, but it is small and its labels were drawn by the authors. Water tanks, dark slabs "
+         "and vehicle roofs are the main look-alikes; a larger, independently labelled set from several Indian cities is "
+         "the most important next step." if RV else
+         "**Indian context.** No public rooftop PV labels exist for India. Dense roofs, black water tanks and dark slabs are "
+         "likely look-alikes; a small labelled test set from Indian cities would test transfer where it matters most."),
     ])
 
 
@@ -639,7 +710,9 @@ def conclusion(doc, heading):
               "on sharper imagery without retraining is far more damaging. Detectors also transfer poorly across regions: "
               "within a region they work well (pixel F1 up to 0.72 on Gaofen-2 satellite imagery), but across regions "
               "they fail, and a few corrections are not enough to repair a foreign model. The practical conclusion is to "
-              "train on labelled imagery from the same region and sensor that will be mapped. SolarScope makes these "
+              "train on labelled imagery from the same region and sensor that will be mapped"
+              + (", which our Bengaluru case study also shows on Indian rooftops. " if RV else ". ")
+              + "SolarScope makes these "
               "effects visible and explainable.")
 
 
@@ -683,6 +756,11 @@ def build_paper():
     results_section(doc, H, S, fig_w=8.4)
     discussion(doc, H)
     conclusion(doc, H)
+    h = doc.add_heading("ACKNOWLEDGMENT", level=1)
+    h.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    for r in h.runs:
+        r.font.size = Pt(10)
+    body(doc, ACK)
     h = doc.add_heading("REFERENCES", level=1)
     h.alignment = WD_ALIGN_PARAGRAPH.CENTER
     for r in h.runs:
@@ -693,6 +771,174 @@ def build_paper():
     out = OUT / "SolarScope_Paper.docx"
     doc.save(out)
     return out
+
+
+# ======================================================================== LaTeX (IEEEtran) version of the paper
+import re as _re
+import shutil as _shutil
+
+_UNI = {"²": r"$^{2}$", "–": "--", "—": "---", "‘": "`", "’": "'", "“": "``", "”": "''", "→": r"$\rightarrow$",
+        "×": r"$\times$", "≤": r"$\leq$", "≥": r"$\geq$", "≈": r"$\approx$", "é": r"\'e", "©": r"\textcopyright{}",
+        "°": r"$^{\circ}$", "·": r"$\cdot$", "…": r"\ldots{}", "±": r"$\pm$", " ": "~"}
+WIDE_FIGS = {"fig_models", "fig_resolution", "fig_resolution_clark", "fig_features", "fig_kmeans", "fig_rvce"}
+
+
+def tex_escape(t):
+    t = t.replace("\\", r"\textbackslash{}")
+    for ch in "&%$#_{}":
+        t = t.replace(ch, "\\" + ch)
+    t = t.replace("~", r"\textasciitilde{}").replace("^", r"\textasciicircum{}")
+    for k, v in _UNI.items():
+        t = t.replace(k, v)
+    t = _re.sub(r"\[(\d+)\]", lambda m: r"\cite{r" + m.group(1) + "}", t)       # [3] -> \cite{r3}
+    t = t.replace(r"\cite{r", "\\cite{r")
+    return t
+
+
+def tex_inline(text):
+    """**bold** and _italic_ markup, same rule as add_runs."""
+    out = []
+    for part in _re.split(r"(\*\*[^*]+\*\*|_[^_]+_)", text):
+        if not part:
+            continue
+        if part.startswith("**") and part.endswith("**"):
+            out.append(r"\textbf{" + tex_escape(part[2:-2]) + "}")
+        elif part.startswith("_") and part.endswith("_") and len(part) > 2:
+            out.append(r"\emph{" + tex_escape(part[1:-1]) + "}")
+        else:
+            out.append(tex_escape(part))
+    return "".join(out)
+
+
+class TexDoc:
+    """Collects the paper as LaTeX. Figure and table numbers quoted in the text (\u2018Fig. 2\u2019, \u2018Table I\u2019) are
+    turned into \\ref{} at the end, so LaTeX numbering can never disagree with the text."""
+
+    def __init__(self, fig_dir):
+        self.parts, self.fig_dir = [], fig_dir
+        self.fig_names, self.tab_names = {}, {}
+
+    def add(self, s):
+        self.parts.append(s)
+
+    def para(self, text, bold=False, italic=False, small=False):
+        t = tex_inline(text)
+        if bold:
+            t = r"\textbf{" + t + "}"
+        if italic:
+            t = r"\emph{" + t + "}"
+        if small:
+            t = r"{\footnotesize " + t + "}"
+        self.add(t + "\n")
+
+    def items(self, items, env):
+        self.add(f"\\begin{{{env}}}\n" + "".join(r"\item " + tex_inline(i) + "\n" for i in items) + f"\\end{{{env}}}\n")
+
+    def table(self, header, rows, caption):
+        m = _re.match(r"TABLE ([IVX]+)\.\s*(.*)", caption or "")
+        num, cap = (m.group(1), m.group(2)) if m else (None, caption or "")
+        lab = f"tab:{num or len(self.tab_names) + 1}"
+        if num:
+            self.tab_names[num] = lab
+        wide = len(header) >= 5
+        env = "table*" if wide else "table"
+        cols = "l" + "l" * (len(header) - 1)
+        lines = [f"\\begin{{{env}}}[t]", r"\centering", r"\caption{" + tex_inline(cap) + "}", f"\\label{{{lab}}}",
+                 r"\footnotesize", r"\resizebox{\linewidth}{!}{%" if wide else "", f"\\begin{{tabular}}{{{cols}}}", r"\hline",
+                 " & ".join(r"\textbf{" + tex_inline(h) + "}" for h in header) + r" \\ \hline"]
+        lines += [" & ".join(tex_inline(str(v)) for v in r) + r" \\" for r in rows]
+        lines += [r"\hline", r"\end{tabular}" + ("}" if wide else ""), f"\\end{{{env}}}", ""]
+        self.add("\n".join(l for l in lines if l != "") + "\n")
+
+    def figure(self, path, caption):
+        m = _re.match(r"Fig\. (\d+b?)\.\s*(.*)", caption, _re.S)
+        num, cap = (m.group(1), m.group(2)) if m else (None, caption)
+        name = path.stem
+        if num:
+            self.fig_names[num] = f"fig:{name}"
+        self.fig_dir.mkdir(parents=True, exist_ok=True)
+        _shutil.copy(path, self.fig_dir / path.name)
+        env = "figure*" if name in WIDE_FIGS else "figure"
+        width = r"0.92\textwidth" if env == "figure*" else r"\linewidth"
+        self.add(f"\\begin{{{env}}}[t]\n\\centering\n\\includegraphics[width={width}]{{figures/{path.name}}}\n"
+                 f"\\caption{{{tex_inline(cap)}}}\n\\label{{fig:{name}}}\n\\end{{{env}}}\n")
+        return True
+
+    def text(self):
+        t = "\n".join(self.parts)
+        t = _re.sub(r"Fig\.~?\s?(\d+b?)(?![\d.])", lambda m: f"Fig.~\\ref{{{self.fig_names[m.group(1)]}}}"
+                    if m.group(1) in self.fig_names else m.group(0), t)
+        t = _re.sub(r"Table ([IVX]+)\b", lambda m: f"Table~\\ref{{{self.tab_names[m.group(1)]}}}"
+                    if m.group(1) in self.tab_names else m.group(0), t)
+        return t
+
+
+def build_paper_tex():
+    out_dir = OUT / "latex"
+    doc = TexDoc(out_dir / "figures")
+
+    def H(d, t):
+        d.add(f"\\section{{{tex_escape(t)}}}\n")
+
+    def S(d, t):
+        name = tex_escape(_re.sub(r"^[A-Z]\d?\.\s*", "", t))      # IEEEtran numbers subsections itself
+        d.add("\\subsection{" + name + "}\n")
+
+    intro(doc, H)
+    related(doc, H)
+    data_section(doc, H, S)
+    method_section(doc, H, S)
+    results_section(doc, H, S, fig_w=8.4)
+    discussion(doc, H)
+    conclusion(doc, H)
+    body_tex = doc.text()
+    authors = r"\and".join(
+        f"\\IEEEauthorblockN{{{n}}}\n\\IEEEauthorblockA{{\\textit{{{tex_escape(DEPT)}}}\\\\\n{tex_escape(COLLEGE)}\\\\USN {u}}}\n"
+        for n, u in AUTHORS)
+    authors += (f"\\and\n\\IEEEauthorblockN{{{GUIDE[0]}}}\n\\IEEEauthorblockA{{\\textit{{{tex_escape(DEPT)}}}\\\\\n"
+                f"{tex_escape(COLLEGE)}\\\\{GUIDE[1]}}}\n")
+    bib = "\n".join(f"\\bibitem{{r{i}}} " + tex_inline(r) for i, r in enumerate(REFS, 1))
+    tex = rf"""% SolarScope paper, IEEE conference format. Generated by docs/make_docs.py from results/*.json -- edit there.
+% Compile with pdflatex (e.g. on Overleaf: upload this folder, set the main file to SolarScope_IEEE.tex).
+\documentclass[conference]{{IEEEtran}}
+\usepackage[utf8]{{inputenc}}
+\usepackage[T1]{{fontenc}}
+\usepackage{{graphicx}}
+\usepackage{{cite}}
+\usepackage{{amsmath}}
+\usepackage{{textcomp}}
+\usepackage{{url}}
+\begin{{document}}
+
+\title{{{tex_escape(TITLE)}}}
+
+\author{{
+{authors}}}
+
+\maketitle
+
+\begin{{abstract}}
+{tex_inline(abstract_text())}
+\end{{abstract}}
+
+\begin{{IEEEkeywords}}
+solar photovoltaic detection, very-high-resolution satellite imagery, ground sampling distance, random forest,
+interpretable machine learning, remote sensing
+\end{{IEEEkeywords}}
+
+{body_tex}
+\section*{{Acknowledgment}}
+{tex_inline(ACK)}
+
+\begin{{thebibliography}}{{00}}
+{bib}
+\end{{thebibliography}}
+
+\end{{document}}
+"""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "SolarScope_IEEE.tex").write_text(tex, encoding="utf-8")
+    return out_dir / "SolarScope_IEEE.tex"
 
 
 # ======================================================================== the report
@@ -795,7 +1041,8 @@ def build_report():
         ("solarscope/detect.py", "Probability maps, morphological clean-up, installation grouping, area and capacity, installation metrics"),
         ("solarscope/experiments.py", "Experiments E1–E6 with cached features; results written as JSON"),
         ("solarscope/figures.py", "Publication figures from the results"),
-        ("solarscope/ui/", "SolarScope desktop application (PySide6): Detect and Lab screens"),
+        ("solarscope/facts.py", "Headline numbers read from the results, shared by the app, paper and slides"),
+        ("solarscope/ui/", "SolarScope desktop application (PySide6): Overview, Live detection, Resolution study and Lab"),
     ], [4.5, 11.0], size=10, caption="Table: Software modules")
     page_break(doc)
     results_section(doc, H, S, fig_w=15.0, report=True)
@@ -803,29 +1050,33 @@ def build_report():
 
     # application chapter
     H(doc, "The SolarScope Application")
-    body(doc, "SolarScope is a desktop application (Python, PySide6) that turns the research pipeline into an interactive tool. "
-              "It deliberately shows few controls at once: the Detect screen for working with images, and the Lab screen for "
-              "the experiments.")
-    for shot, cap in (("detect", "Detect screen: detected panels (orange) against human labels (green), results and installations."),
-                      ("why", "‘Why here?’: the evidence behind a decision, as percentiles of each feature, and the decision-tree path."),
-                      ("resolution", "The satellite-resolution slider: the same scene at 80 cm, where small systems are lost."),
-                      ("kmeans", "K-means segments overlaid on a tile (unsupervised)."),
-                      ("lab", "Lab screen: research figures with one-line takeaways.")):
+    body(doc, "SolarScope is a desktop application (Python, PySide6) that turns the research pipeline into an interactive tool "
+              "that a first-time viewer can follow. It has four screens: **Overview** explains the project in plain words; "
+              "**Live detection** runs the detector on an image, step by step; **Resolution study** lets the viewer drag the "
+              "satellite sharpness and compare a retrained detector with a reused one; and **Lab** shows every experiment.")
+    for shot, cap in (("overview", "Overview: what SolarScope does, how it works and what was found."),
+                      ("detect", "Live detection on the RVCE campus: detections (amber), the team's outlines (green), the result "
+                                 "and the evidence behind one decision (‘Why here?’)."),
+                      ("resolution", "Resolution study: the same rooftops at 80 cm, retrained (left) versus the 30 cm detector "
+                                     "reused (right), with the curve over all test tiles."),
+                      ("lab", "Lab: every experiment with a one-line takeaway.")):
         figure(doc, shot, f"Figure: {cap}", 15.0, folder=SHOTS)
     S(doc, "How to use it")
     numbered(doc, [
-        "Choose a dataset and a tile (test tiles were never used in training).",
-        "Move the **Satellite resolution** slider to simulate sharper or coarser satellites.",
-        "Choose the classifier. The first use of a classifier at a resolution trains it once; later uses are instant.",
-        "Use **Inspect** and click anywhere to see why it was or was not called a panel.",
-        "Use **Mark panel** / **Mark not panel** on mistakes and press **Retrain with corrections**.",
-        "Open the **Lab** to see the experiments.",
+        "Open **Live detection**. Step 1: choose a place (the RVCE campus opens first) and an image. Test images were "
+        "never used in training.",
+        "Step 2: drag the **satellite sharpness** slider to simulate sharper or coarser satellites.",
+        "Step 3: choose the classifier. The first use of a classifier at a sharpness trains it once; later uses are instant.",
+        "Step 4: read the result: installations found, panel area, estimated capacity, and the comparison with labels.",
+        "Step 5: choose **Explain** and click any spot to see why it was or was not called a panel. Use **Missed panel** "
+        "and **False alarm** on mistakes, then **Retrain with my corrections**.",
+        "Open **Resolution study** and **Lab** for the research results.",
     ])
     page_break(doc)
     discussion(doc, H)
     S(doc, "Future work")
     bullets(doc, [
-        "Evaluate on genuine 31 cm WorldView-3 imagery [3] and a labelled Indian test set.",
+        "Build a larger, independently labelled test set from several Indian cities.",
         "Add a U-Net convolutional baseline [15] (planned for the Deep Learning course).",
         "Model atmospheric effects and off-nadir viewing in the resolution simulation.",
     ])
@@ -851,4 +1102,5 @@ def build_report():
 
 if __name__ == "__main__":
     print(build_paper())
+    print(build_paper_tex())
     print(build_report())

@@ -48,7 +48,7 @@ class ImageView(QtWidgets.QGraphicsView):
         self.setRenderHints(QtGui.QPainter.SmoothPixmapTransform | QtGui.QPainter.Antialiasing)
         self.setDragMode(QtWidgets.QGraphicsView.ScrollHandDrag)
         self.setTransformationAnchor(QtWidgets.QGraphicsView.AnchorUnderMouse)
-        self.setBackgroundBrush(QtGui.QColor("#1E1F22"))
+        self.setBackgroundBrush(QtGui.QColor(theme.SUNKEN))
         self.setFrameShape(QtWidgets.QFrame.NoFrame)
         self.img_item = self.scene().addPixmap(QtGui.QPixmap())
         self.ov_item = self.scene().addPixmap(QtGui.QPixmap())
@@ -60,7 +60,7 @@ class ImageView(QtWidgets.QGraphicsView):
         self.placeholder = self.scene().addText("")
         f = QtGui.QFont(theme.FONT, 13)
         self.placeholder.setFont(f)
-        self.placeholder.setDefaultTextColor(QtGui.QColor("#9CA3AF"))
+        self.placeholder.setDefaultTextColor(QtGui.QColor(theme.MUTED))
 
     def set_message(self, text):
         self.placeholder.setPlainText(text)
@@ -84,8 +84,14 @@ class ImageView(QtWidgets.QGraphicsView):
             self.user_zoomed = False
             self.fit()
 
-    def set_overlay(self, rgba):
+    def set_overlay(self, rgba, fade=False):
         self.ov_item.setPixmap(QtGui.QPixmap.fromImage(to_qimage(rgba)) if rgba is not None else QtGui.QPixmap())
+        if fade:                                   # detections appear softly instead of popping in
+            from . import anim
+            self.ov_item.setOpacity(0.0)
+            anim.tween(0, 1, 380, lambda v: self.ov_item.setOpacity(v))
+        else:
+            self.ov_item.setOpacity(1.0)
 
     def fit(self):
         if self.shape:

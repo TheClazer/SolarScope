@@ -14,13 +14,17 @@ import matplotlib.pyplot as plt  # noqa: E402
 from .paths import BASE
 ROOT = BASE
 RES, FIG = ROOT / "results", ROOT / "figures"
-COL = ["#2563EB", "#DC2626", "#16A34A", "#9333EA", "#EA580C", "#0891B2", "#DB2777"]
+# restrained palette shared with the app: satellite blue, solar amber, ink, slate, deep amber, light blue, sand
+COL = ["#3A72A8", "#D98A0B", "#2B3445", "#8A93A3", "#A8540A", "#8DB0D2", "#CDB07A"]
 SHORT = {"Decision Tree": "Tree", "Logistic Regression": "LogReg", "Random Forest": "R. Forest",
          "Naive Bayes": "N. Bayes", "AdaBoost": "AdaBoost", "Bagging": "Bagging", "KNN": "KNN"}
 SENSORS = [(0.31, "WorldView-3"), (0.50, "Pléiades"), (0.80, "Gaofen-2"), (1.0, "")]
 
 plt.rcParams.update({"font.family": "Segoe UI", "font.size": 9, "axes.spines.top": False,
-                     "axes.spines.right": False, "axes.grid": True, "grid.alpha": 0.25,
+                     "axes.spines.right": False, "axes.grid": True, "grid.alpha": 0.22, "grid.color": "#B8B4AA",
+                     "axes.edgecolor": "#9A9EA6", "axes.labelcolor": "#2B3445", "text.color": "#2B3445",
+                     "xtick.color": "#646A75", "ytick.color": "#646A75", "axes.titleweight": "semibold",
+                     "axes.titlesize": 10, "legend.frameon": False,
                      "figure.dpi": 160, "savefig.bbox": "tight"})
 
 
@@ -97,7 +101,7 @@ def fig_resolution(src="connecticut"):
     bins = list(d["matched"][models[0]][0]["size_recall"])
     for j, b in enumerate(bins):
         series = [[(r["size_recall"][b][0] or 0) for r in d["matched"][m]] for m in models]
-        _band(ax[1], g, series, COL[[2, 4, 1][j % 3]], b)
+        _band(ax[1], g, series, COL[[3, 0, 1][j % 3]], b)
     ax[1].set_xlabel("Ground sampling distance (m / pixel)")
     ax[1].set_ylabel("Share of installations found")
     ax[1].set_ylim(0, 1.02)
@@ -177,7 +181,7 @@ def fig_transfer():
     ax.set_yticks(y, [i[0] for i in items], fontsize=8)
     ax.invert_yaxis()
     ax.set_xlim(0, 1)
-    ax.set_xlabel("Pixel F1  (green: same source, red: trained elsewhere)")
+    ax.set_xlabel("Pixel F1  (dark: same source, amber: trained elsewhere)")
     ax.set_title("Does a detector trained on one source work on another?")
     return save(fig, "fig_transfer")
 
@@ -203,7 +207,40 @@ def fig_resolution_clark():
     return fig_resolution("clark")
 
 
-ALL = [fig_models, fig_resolution, fig_resolution_clark, fig_features, fig_kmeans, fig_transfer, fig_adapt]
+def fig_rvce():
+    """Bengaluru case study: RVCE campus detections (image made by docs/rvce_case.py) and detectors compared."""
+    d = load("rvce_case")
+    img = FIG / "rvce_overlay.jpg"
+    if not d or not img.exists():
+        return None
+    from PIL import Image
+    fig, ax = plt.subplots(1, 2, figsize=(10, 3.9), gridspec_kw={"width_ratios": [1.35, 1]}, layout="constrained")
+    ax[0].imshow(Image.open(img))
+    ax[0].set_axis_off()
+    ax[0].set_title("RVCE campus: detections (amber), team outlines (green)")
+    names = {"Trained in Connecticut, USA": "Trained in USA\n(Connecticut)",
+             "Trained in Germany (WorldView-3)": "Trained in Germany\n(WorldView-3)",
+             "Trained in Bengaluru + object fill": "Trained in Bengaluru\n(+ object fill)"}
+    keys = list(d["detectors"])
+    rec = [d["detectors"][k]["obj_recall"] for k in keys]
+    prec = [d["detectors"][k]["obj_precision"] for k in keys]
+    y = np.arange(len(keys))
+    ax[1].barh(y - 0.18, rec, 0.34, color=COL[1], label="installations found")
+    ax[1].barh(y + 0.18, prec, 0.34, color=COL[0], label="detections correct")
+    for yy, v in zip(y, rec):
+        ax[1].text(v + 0.02, yy - 0.18, f"{v*100:.0f}%", va="center", fontsize=8)
+    for yy, v in zip(y, prec):
+        ax[1].text(v + 0.02, yy + 0.18, f"{v*100:.0f}%", va="center", fontsize=8)
+    ax[1].set_yticks(y, [names.get(k, k) for k in keys], fontsize=8)
+    ax[1].invert_yaxis()
+    ax[1].set_xlim(0, 1)
+    ax[1].set_xlabel(f"Share of the {d['n_true']} RVCE installations / of detections")
+    ax[1].legend(loc="lower right", fontsize=8)
+    ax[1].set_title("Detector trained where?")
+    return save(fig, "fig_rvce")
+
+
+ALL = [fig_models, fig_resolution, fig_resolution_clark, fig_features, fig_kmeans, fig_transfer, fig_adapt, fig_rvce]
 
 if __name__ == "__main__":
     for f in ALL:

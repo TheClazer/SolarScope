@@ -1,0 +1,52 @@
+{
+ "scene": "RVCE campus, Bengaluru",
+ "gsd_m": 0.3,
+ "native_zoom_gsd_m": 0.291,
+ "imagery": "Esri World Imagery (zoom 19), sensor and date not stated by the provider",
+ "labels": "panel outlines drawn by the authors (AI-assisted), to be verified",
+ "train_areas": [
+  "Peenya Industrial Area",
+  "Electronic City Phase 1",
+  "Whitefield EPIP"
+ ],
+ "detectors": {
+  "Trained in Connecticut, USA": {
+   "precision": 0.22916666666666666,
+   "recall": 0.004198903257641352,
+   "f1": 0.008246706345941102,
+   "obj_recall": 0.0,
+   "obj_precision": 0.13043478260869565,
+   "obj_f1": 0.0,
+   "n_pred": 23
+  },
+  "Trained in Germany (WorldView-3)": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "obj_recall": 0.0,
+   "obj_precision": 0.0,
+   "obj_f1": 0.0,
+   "n_pred": 0
+  },
+  "Trained in Bengaluru + object fill": {
+   "precision": 0.4527078649232717,
+   "recall": 0.3861687568080887,
+   "f1": 0.4167993930593727,
+   "obj_recall": 0.5882352941176471,
+   "obj_precision": 0.0990990990990991,
+   "obj_f1": 0.16962220508866616,
+   "n_pred": 222
+  }
+ },
+ "n_true": 17,
+ "object_fill": {
+  "threshold": 0.25,
+  "val_pixel_f1": {
+   "pixel only": 0.39140965606329725,
+   "object fill": 0.5436058827089512
+  }
+ },
+ "n_train_chips": 69,
+ "n_val_chips": 17,
+ "n_train_areas_chips_with_panels": 27
+}

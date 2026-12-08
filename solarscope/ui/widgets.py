@@ -102,6 +102,13 @@ class Bars(QtWidgets.QWidget):
         for i, it in enumerate(self.items):
             label, val, col, txt = it
             y = i * self.row_h
+            if val is None:                                  # group heading row
+                fh = theme.display_font(8)
+                p.setFont(fh)
+                p.setPen(qcolor(theme.TEXT))
+                p.drawText(QtCore.QRectF(0, y + 2, w, self.row_h), Qt.AlignBottom | Qt.AlignLeft, label)
+                p.setFont(f)
+                continue
             hl = i == self.highlight
             p.setPen(qcolor(theme.TEXT if hl else theme.MUTED))
             if hl:
@@ -112,7 +119,7 @@ class Bars(QtWidgets.QWidget):
             p.setFont(f)
             r = QtCore.QRectF(bar_x, y + self.row_h * 0.28, bar_w, self.row_h * 0.44)
             p.setPen(Qt.NoPen)
-            p.setBrush(qcolor("#EFEEE9"))
+            p.setBrush(qcolor(getattr(theme, "SUNKEN", "#EFEEE9")))
             p.drawRoundedRect(r, 3, 3)
             p.setBrush(qcolor(col, 255 if (self.highlight is None or hl) else 150))
             p.drawRoundedRect(QtCore.QRectF(r.x(), r.y(), max(0.0, min(1.0, val)) * r.width(), r.height()), 3, 3)

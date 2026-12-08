@@ -1,99 +1,116 @@
-"""Clean light minimal theme."""
+"""SolarScope look: warm paper background, deep ink text, solar amber for everything the detector finds."""
 import pyqtgraph as pg
 from PySide6 import QtGui
 
-BG = "#F5F5F2"
+BG = "#F6F5F1"          # paper
 PANEL = "#FFFFFF"
-BORDER = "#E5E3DC"
-TEXT = "#1B1B19"
-MUTED = "#6F6E68"
-FAINT = "#A3A29B"
-ACCENT = "#2563EB"
-ACCENT_BG = "#EAF0FE"
+SUNKEN = "#EFEDE7"      # image backdrop, tracks
+BORDER = "#E3E0D8"
+BORDER_STRONG = "#CFCBC0"
+TEXT = "#1C2333"        # ink
+MUTED = "#646A75"
+FAINT = "#9A9EA6"
+INK = TEXT
+INK_HOVER = "#2C3548"
+
+SOLAR = "#F59E0B"       # detections (fill)
+ACCENT = "#B45309"      # amber text / selected state (AA on white)
+ACCENT_BG = "#FDF3E1"
+TRUTH = "#16A34A"       # human labels
 DANGER = "#DC2626"
-SUCCESS = "#16A34A"
-WARN = "#B45309"
-WARN_BG = "#FEF3C7"
-PURPLE = "#7C3AED"
+SUCCESS = "#15803D"
+WARN = "#92400E"
+WARN_BG = "#FEF6E7"
+SKY = "#3A72A8"         # satellite blue: secondary series, evidence bars
 
-GROUND = "#E9ECE3"
-GROUND_2 = "#DDE3D3"
-ROAD = "#FFFFFF"
-ROAD_EDGE = "#B9B7AE"
-LANE = "#D2D0C8"
-TRAFFIC = ["#8E8C85", "#A39C8E", "#7F8791", "#9A8F9C", "#8A958A"]
-OBSTACLE = "#F59E0B"
-
-VERSION_COLORS = ["#64748B", "#2563EB", "#DC2626", "#16A34A", "#9333EA", "#EA580C", "#0891B2", "#DB2777",
-                  "#65A30D", "#B45309"]
-CLUSTER_COLORS = ["#2563EB", "#F97316", "#10B981", "#A855F7", "#EF4444", "#14B8A6", "#EAB308", "#EC4899",
-                  "#64748B", "#84CC16"]
 FONT = "Segoe UI"
+FONT_DISPLAY = "Segoe UI"     # headings use the same family at weight 600
+
+CLUSTER_COLORS = ["#1F5F8B", "#F97316", "#10B981", "#A855F7", "#EF4444", "#14B8A6", "#EAB308", "#EC4899",
+                  "#64748B", "#84CC16"]
 
 QSS = f"""
-* {{ font-family: '{FONT}', 'Inter', sans-serif; font-size: 10pt; color: {TEXT}; }}
+* {{ font-family: '{FONT}', sans-serif; font-size: 10pt; color: {TEXT}; }}
 QMainWindow, QDialog {{ background: {BG}; }}
 QWidget#page {{ background: {BG}; }}
 QWidget#header {{ background: {PANEL}; border-bottom: 1px solid {BORDER}; }}
-QLabel#brand {{ font-size: 13pt; font-weight: 700; letter-spacing: 0.2px; }}
-QFrame#card {{ background: {PANEL}; border: 1px solid {BORDER}; border-radius: 12px; }}
-QFrame#strip {{ background: {PANEL}; border: 1px solid {BORDER}; border-radius: 12px; }}
-QLabel#cardTitle {{ font-weight: 600; font-size: 10pt; }}
+QLabel#brand {{ font-family: '{FONT}'; font-weight: 600; font-size: 14pt; }}
+QLabel#brandSub {{ color: {MUTED}; font-size: 8.5pt; }}
+
+QLabel#h1 {{ font-family: '{FONT}'; font-weight: 600; font-size: 24pt; color: {TEXT}; }}
+QLabel#h2 {{ font-family: '{FONT}'; font-weight: 600; font-size: 14pt; color: {TEXT}; }}
+QLabel#h3 {{ font-family: '{FONT}'; font-weight: 600; font-size: 11pt; color: {TEXT}; }}
+QLabel#lead {{ font-size: 11.5pt; color: #3A4150; }}
+QLabel#body {{ font-size: 10pt; color: #3A4150; }}
 QLabel#muted {{ color: {MUTED}; font-size: 9pt; }}
 QLabel#faint {{ color: {FAINT}; font-size: 8.5pt; }}
-QLabel#big {{ font-size: 18pt; font-weight: 700; }}
-QLabel#badge {{ background: #F1F0EB; color: {MUTED}; border-radius: 8px; padding: 2px 8px; font-size: 8pt; font-weight: 600; }}
-QLabel#step {{ color: {FAINT}; padding: 4px 10px; border-radius: 11px; font-size: 9pt; font-weight: 600; }}
-QLabel#stepOn {{ color: white; background: {ACCENT}; padding: 4px 10px; border-radius: 11px; font-size: 9pt; font-weight: 600; }}
-QLabel#stepDone {{ color: {SUCCESS}; padding: 4px 10px; border-radius: 11px; font-size: 9pt; font-weight: 600; }}
-QLabel#coach {{ font-size: 10pt; }}
-QLabel#warn {{ background: {WARN_BG}; color: {WARN}; border-radius: 8px; padding: 4px 10px; font-size: 9pt; }}
-QTabWidget::pane {{ border: none; background: {BG}; }}
-QTabBar::tab {{ background: transparent; padding: 7px 14px; margin-right: 4px; border-radius: 8px; color: {MUTED}; }}
-QTabBar::tab:selected {{ background: {ACCENT_BG}; color: {ACCENT}; font-weight: 600; }}
-QTabBar::tab:hover:!selected {{ background: #ECEBE6; }}
+QLabel#big {{ font-family: '{FONT}'; font-weight: 600; font-size: 20pt; color: {TEXT}; }}
+QLabel#kpi {{ font-family: '{FONT}'; font-weight: 600; font-size: 16pt; color: {TEXT}; }}
+QLabel#stat {{ font-family: '{FONT}'; font-weight: 600; font-size: 26pt; color: {ACCENT}; }}
+QLabel#stepNum {{ background: {TEXT}; color: white; border-radius: 10px; font-family: '{FONT}'; font-weight: 600;
+    font-size: 8.5pt; min-width: 20px; max-width: 20px; min-height: 20px; max-height: 20px; }}
+QLabel#stepTitle {{ font-family: '{FONT}'; font-weight: 600; font-size: 9.5pt; color: {TEXT}; }}
+QLabel#badge {{ background: {SUNKEN}; color: {MUTED}; border-radius: 9px; padding: 2px 9px; font-size: 8pt; }}
+QLabel#note {{ background: {WARN_BG}; color: {WARN}; border-radius: 8px; padding: 6px 10px; font-size: 9pt; }}
+QLabel#warn {{ background: {WARN_BG}; color: {WARN}; border-radius: 8px; padding: 5px 10px; font-size: 9pt; }}
+
+QFrame#card {{ background: {PANEL}; border: 1px solid {BORDER}; border-radius: 12px; }}
+QFrame#plain {{ background: transparent; border: none; }}
+QFrame#rule {{ background: {BORDER}; max-height: 1px; min-height: 1px; border: none; }}
+QFrame#imageFrame {{ background: {SUNKEN}; border: 1px solid {BORDER}; border-radius: 12px; }}
+QLabel#cardTitle {{ font-family: '{FONT}'; font-weight: 600; font-size: 10.5pt; }}
+
 QPushButton {{ background: {PANEL}; border: 1px solid {BORDER}; border-radius: 8px; padding: 6px 13px; }}
-QPushButton:hover {{ border-color: #C6C4BB; background: #FAFAF8; }}
-QPushButton:pressed {{ background: #F0F0EC; }}
-QPushButton:checked {{ background: {ACCENT_BG}; border-color: {ACCENT}; color: {ACCENT}; font-weight: 600; }}
-QPushButton:disabled {{ color: #AAA9A3; }}
-QPushButton#primary {{ background: {ACCENT}; color: white; border: 1px solid {ACCENT}; font-weight: 600; padding: 6px 16px; }}
-QPushButton#primary:hover {{ background: #1D4ED8; }}
-QPushButton#primary:disabled {{ background: #9DB7F3; border-color: #9DB7F3; color: white; }}
-QPushButton#nav {{ border: none; background: transparent; color: {MUTED}; padding: 7px 16px; border-radius: 9px; font-size: 10.5pt; }}
-QPushButton#nav:hover {{ background: #F1F0EB; }}
-QPushButton#nav:checked {{ background: {ACCENT_BG}; color: {ACCENT}; font-weight: 600; }}
+QPushButton:hover {{ border-color: {BORDER_STRONG}; background: #FBFAF7; }}
+QPushButton:pressed {{ background: {SUNKEN}; }}
+QPushButton:checked {{ background: {ACCENT_BG}; border-color: #E9B872; color: {ACCENT}; }}
+QPushButton:disabled {{ color: #B0B2B6; }}
+QPushButton#primary {{ background: {INK}; color: white; border: 1px solid {INK}; font-family: '{FONT}'; font-weight: 600;
+    padding: 8px 18px; }}
+QPushButton#primary:hover {{ background: {INK_HOVER}; }}
+QPushButton#primary:disabled {{ background: #A9AEB8; border-color: #A9AEB8; }}
+QPushButton#link {{ border: none; background: transparent; color: {ACCENT}; padding: 4px 2px; font-family: '{FONT}'; font-weight: 600; }}
+QPushButton#link:hover {{ color: #92400E; text-decoration: underline; }}
+QPushButton#nav {{ border: none; background: transparent; color: {MUTED}; padding: 14px 14px; border-radius: 0;
+    font-size: 10.5pt; }}
+QPushButton#nav:hover {{ color: {TEXT}; }}
+QPushButton#nav:checked {{ color: {TEXT}; background: transparent; }}
 QPushButton#ghost {{ border: none; background: transparent; color: {MUTED}; padding: 6px 10px; }}
-QPushButton#ghost:hover {{ background: #F1F0EB; color: {TEXT}; }}
-QPushButton#seg {{ border-radius: 8px; padding: 6px 14px; }}
-QPushButton#chip {{ border-radius: 13px; padding: 4px 12px; min-height: 18px; text-align: left; }}
-QComboBox, QSpinBox, QDoubleSpinBox, QLineEdit {{ background: {PANEL}; border: 1px solid {BORDER}; border-radius: 8px;
-    padding: 4px 8px; min-height: 20px; }}
-QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover {{ border-color: #C6C4BB; }}
+QPushButton#ghost:hover {{ background: {SUNKEN}; color: {TEXT}; }}
+QPushButton#toggle {{ border-radius: 14px; padding: 4px 12px; font-size: 9pt; }}
+
+QComboBox {{ background: {PANEL}; border: 1px solid {BORDER}; border-radius: 8px; padding: 5px 9px; min-height: 20px; }}
+QComboBox:hover {{ border-color: {BORDER_STRONG}; }}
 QComboBox::drop-down {{ border: none; width: 22px; }}
 QComboBox QAbstractItemView {{ background: {PANEL}; border: 1px solid {BORDER}; selection-background-color: {ACCENT_BG};
     selection-color: {ACCENT}; outline: none; padding: 4px; }}
-QCheckBox {{ spacing: 7px; }}
 QSlider::groove:horizontal {{ height: 4px; background: {BORDER}; border-radius: 2px; }}
-QSlider::handle:horizontal {{ background: {PANEL}; border: 2px solid {ACCENT}; width: 12px; height: 12px; margin: -6px 0; border-radius: 8px; }}
-QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: 2px; }}
-QProgressBar {{ background: #ECEBE6; border: none; border-radius: 3px; max-height: 6px; }}
-QProgressBar::chunk {{ background: {ACCENT}; border-radius: 3px; }}
-QTableWidget {{ background: {PANEL}; border: none; gridline-color: {BORDER}; }}
+QSlider::handle:horizontal {{ background: {PANEL}; border: 2px solid {SOLAR}; width: 14px; height: 14px; margin: -7px 0;
+    border-radius: 9px; }}
+QSlider::handle:horizontal:hover {{ border-color: {ACCENT}; }}
+QSlider::sub-page:horizontal {{ background: {SOLAR}; border-radius: 2px; }}
+QProgressBar {{ background: {SUNKEN}; border: none; border-radius: 2px; max-height: 4px; }}
+QProgressBar::chunk {{ background: {SOLAR}; border-radius: 2px; }}
+QTableWidget {{ background: {PANEL}; border: none; gridline-color: transparent; selection-background-color: {ACCENT_BG};
+    selection-color: {TEXT}; }}
+QTableWidget::item {{ border-bottom: 1px solid #F0EEE8; padding: 3px; }}
 QHeaderView::section {{ background: {PANEL}; border: none; border-bottom: 1px solid {BORDER}; padding: 5px;
-    color: {MUTED}; font-weight: 600; }}
+    color: {MUTED}; font-size: 8.5pt; }}
 QScrollArea {{ border: none; background: transparent; }}
 QScrollBar:vertical {{ background: transparent; width: 9px; }}
-QScrollBar::handle:vertical {{ background: #D6D4CC; border-radius: 4px; min-height: 30px; }}
+QScrollBar::handle:vertical {{ background: #D8D5CC; border-radius: 4px; min-height: 30px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
 QScrollBar:horizontal {{ background: transparent; height: 8px; }}
-QScrollBar::handle:horizontal {{ background: #D6D4CC; border-radius: 4px; min-width: 30px; }}
-QMenu {{ background: {PANEL}; border: 1px solid {BORDER}; padding: 5px; border-radius: 8px; }}
-QMenu::item {{ padding: 6px 18px; border-radius: 6px; }}
-QMenu::item:selected {{ background: {ACCENT_BG}; color: {ACCENT}; }}
-QMenu::separator {{ height: 1px; background: {BORDER}; margin: 4px 6px; }}
-QToolTip {{ background: {TEXT}; color: white; border: none; padding: 5px 8px; border-radius: 6px; }}
+QScrollBar::handle:horizontal {{ background: #D8D5CC; border-radius: 4px; min-width: 30px; }}
+QToolTip {{ background: {TEXT}; color: white; border: none; padding: 6px 9px; border-radius: 6px; }}
+QMessageBox QLabel {{ font-size: 10pt; }}
 """
+
+
+def display_font(size):
+    f = QtGui.QFont(FONT, size)
+    f.setWeight(QtGui.QFont.DemiBold)
+    return f
 
 
 def setup_pyqtgraph():
@@ -102,7 +119,7 @@ def setup_pyqtgraph():
 
 def style_plot(pw, title=None, left=None, bottom=None):
     pi = pw.getPlotItem() if hasattr(pw, "getPlotItem") else pw
-    pi.showGrid(x=True, y=True, alpha=0.12)
+    pi.showGrid(x=True, y=True, alpha=0.10)
     f = QtGui.QFont(FONT, 8)
     for ax in ("left", "bottom"):
         a = pi.getAxis(ax)

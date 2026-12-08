@@ -143,7 +143,7 @@ def _prep(args):
 
 
 def prepare_many(scenes, gsd, train, workers=None, report=None, **kw):
-    workers = workers or max(1, min(5, (os.cpu_count() or 2) // 4))      # ~1.5 GB RAM per worker
+    workers = workers or int(os.environ.get("SOLAR_WORKERS", 0)) or max(1, min(5, (os.cpu_count() or 2) // 4))  # ~1.5 GB RAM each
     jobs = [(s, gsd, train, kw) for s in scenes]
     out = []
     if workers == 1 or len(jobs) < 3:

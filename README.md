@@ -1,30 +1,34 @@
 # SolarScope
 
 **Automated Detection of Solar Panel Installations Using High-Resolution Satellite Images**
-AIML project (IS353IA), RV College of Engineering — Pooja Nagesh (1RV24CY038), Rayyan Shaikh (1RV24CY044),
+AIML project (IS353IA), RV College of Engineering — Rayyan Shaikh (1RV24CY044), Pooja Nagesh (1RV24CY038),
 Aiman Suhana (1RV25CY400). Guide: Prof. Mekhala Vinod Purohit.
 
-SolarScope finds solar panel installations in very-high-resolution overhead imagery with interpretable,
-from-scratch machine learning, and asks a research question: **how sharp must satellite imagery be?**
+SolarScope looks at a satellite image, marks every solar panel installation it can find, counts them and estimates
+their area and power capacity. It explains each decision and learns from corrections. Behind it is one research
+question: **how sharp does the satellite image have to be?**
 
-![Detect screen: 97 installations found on a Connecticut test tile at 30 cm](docs/screenshots/detect.png)
-*Detect: panels found on an unseen 30 cm test tile, with count, area, estimated capacity and accuracy against the human labels.*
+![Overview screen](docs/screenshots/overview.png)
+*Overview: the project in one page, for a first-time viewer.*
 
-![Why here? panel explaining one detection](docs/screenshots/why.png)
-*Why here?: click any spot to see which clues (colour, texture, geometry, context) made the model call it a panel.*
+![Live detection on the RVCE campus](docs/screenshots/detect.png)
+*Live detection on the RVCE campus, Bengaluru: panels found (amber), the team's outlines (green), the result, and the
+20 clues behind one decision. Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community.*
 
-![Lab screen: the resolution study](docs/screenshots/lab.png)
-*Lab: the resolution study, i.e. how detection holds up from 30 cm to 120 cm per pixel, with and without retraining.*
+![Resolution study](docs/screenshots/resolution.png)
+*Resolution study: the same rooftops at 80 cm, with a detector retrained for that sharpness (left) and the 30 cm
+detector reused (right).*
 
 ## What is in here
 
 | Path | What |
 |---|---|
-| `run.bat` / `python run.py` | The desktop app: **Detect** (scenes, satellite-resolution slider, classifier, *Why here?*, click-to-correct) and **Lab** (all figures) |
+| `run.bat` / `python run.py` | The desktop app: **Overview**, **Live detection** (place, satellite sharpness, classifier, *Why here?*, click-to-correct), **Resolution study** and **Lab** |
 | `solarscope/` | Data loaders, ground-scale features, from-scratch classifiers (`ml/`), detection, experiments, figures, UI |
 | `results/` | Experiment results (JSON) |
 | `figures/` | Figures used by the paper, report and Lab |
-| `docs/SolarScope_Paper.docx/.pdf` | IEEE-style research paper |
+| `docs/SolarScope_Paper.docx/.pdf` | IEEE-style research paper (Word) |
+| `docs/latex/` | The same paper in IEEEtran LaTeX (compile on Overleaf) |
 | `docs/SolarScope_Report.docx/.pdf` | Project report |
 | `build_exe.bat` | Builds `dist\SolarScope\SolarScope.exe` |
 
@@ -38,6 +42,7 @@ from-scratch machine learning, and asks a research question: **how sharp must sa
 | E4 · ablation | Texture is the most important evidence at both 30 cm and 80 cm |
 | E5 · K-means | Unsupervised clusters do not isolate panels (best-cluster F1 0.15) |
 | E6 · corrections | 200 correction clicks do not repair a foreign detector; local training data is needed |
+| Bengaluru case study | On the RVCE campus (17 installations), detectors trained in the USA and Germany find none; one trained on three other Bengaluru areas, with object-based fill, finds 59% (only 10% of its detections are real panels; small test, labels drawn by the team) |
 
 ## Data (not in the repository; ~4 GB)
 
@@ -55,7 +60,14 @@ from-scratch machine learning, and asks a research question: **how sharp must sa
 ```
 python -m solarscope.experiments        # E1–E6 (about 2–3 h on a laptop; features cached in cache/)
 python -m solarscope.figures            # figures/
-python docs/make_docs.py                # paper + report (numbers are read from results/)
+python docs/rvce_case.py                # Bengaluru case study (needs data/raw/rvce/)
+python docs/make_docs.py                # paper (Word + LaTeX) + report; numbers are read from results/
 ```
+
+The Bengaluru case study uses Esri World Imagery (zoom 19) of the RVCE campus, Peenya, Electronic City and
+Whitefield, with panel outlines drawn by the team. The raw imagery is not in the repository; the figures and screenshots
+that show parts of it carry the attribution below.
+
+**Imagery attribution (Bengaluru):** Esri, Maxar, Earthstar Geographics, and the GIS User Community.
 
 **Imagery attribution (WorldView-3 chips):** © 2023 Maxar Technologies. This imagery is provided under the Creative Commons Attribution-NonCommercial 4.0 International Public License. (https://creativecommons.org/licenses/by-nc/4.0/legalcode#s3a1Ai)
