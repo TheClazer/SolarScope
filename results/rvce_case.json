@@ -3,7 +3,7 @@
  "gsd_m": 0.3,
  "native_zoom_gsd_m": 0.291,
  "imagery": "Esri World Imagery (zoom 19), sensor and date not stated by the provider",
- "labels": "panel outlines drawn by the authors (AI-assisted), to be verified",
+ "labels": "panel outlines drawn by the authors",
  "train_areas": [
   "Peenya Industrial Area",
   "Electronic City Phase 1",

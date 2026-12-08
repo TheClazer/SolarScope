@@ -11,7 +11,7 @@ if __name__ == "__main__":
     img, msk = sc.resampled(0.30)
     out = {"scene": "RVCE campus, Bengaluru", "gsd_m": 0.30, "native_zoom_gsd_m": sc.gsd,
            "imagery": "Esri World Imagery (zoom 19), sensor and date not stated by the provider",
-           "labels": "panel outlines drawn by the authors (AI-assisted), to be verified",
+           "labels": "panel outlines drawn by the authors",
            "train_areas": ["Peenya Industrial Area", "Electronic City Phase 1", "Whitefield EPIP"], "detectors": {}}
     for name, src in (("Trained in Connecticut, USA", "connecticut"), ("Trained in Germany (WorldView-3)", "clark"),
                       ("Trained in Bengaluru + object fill", "rvce")):

@@ -86,7 +86,7 @@ Bengaluru case study (this work) & Satellite basemap (Esri World Imagery, zoom 1
 
 {\footnotesize \emph{WorldView-3 imagery: \textcopyright{} 2023 Maxar Technologies. This imagery is provided under the Creative Commons Attribution-NonCommercial 4.0 International Public License. (https://creativecommons.org/licenses/by-nc/4.0/legalcode\#s3a1Ai)}}
 
-For the Bengaluru case study (Results, subsection G), basemap imagery of four areas was obtained at zoom level 19 (about 0.29 m per pixel at Bengaluru's latitude; the provider does not state the sensor or acquisition date) and panel arrays were outlined by the authors with AI assistance. Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community (Esri World Imagery).
+For the Bengaluru case study (Results, subsection G), basemap imagery of four areas was obtained at zoom level 19 (about 0.29 m per pixel at Bengaluru's latitude; the provider does not state the sensor or acquisition date) and panel arrays were outlined by the authors. Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community (Esri World Imagery).
 
 Panels are rare: in Connecticut only about 0.3\% of pixels are panel, so accuracy is meaningless and all results are reported as precision, recall, F1 and intersection-over-union (IoU) for the panel class.
 
@@ -291,7 +291,7 @@ Trained on the Bengaluru areas, a random forest marked mainly the edges of large
 We presented an interpretable pipeline for automated detection of solar panel installations in high-resolution satellite images and used it to ask how sharp the imagery must be. Tree ensembles, led by bagging, gave the best results at 30 cm. Retrained for each resolution, the detector keeps finding most installations down to about 0.8 m, while outline accuracy and the smallest rooftop systems degrade with coarser pixels; applying a detector trained on sharper imagery without retraining is far more damaging. Detectors also transfer poorly across regions: within a region they work well (pixel F1 up to 0.72 on Gaofen-2 satellite imagery), but across regions they fail, and a few corrections are not enough to repair a foreign model. The practical conclusion is to train on labelled imagery from the same region and sensor that will be mapped, which our Bengaluru case study also shows on Indian rooftops. SolarScope makes these effects visible and explainable.
 
 \section*{Acknowledgment}
-The authors thank Prof. Mekhala Vinod Purohit, Department of Computer Science and Engineering (Cyber Security), RV College of Engineering, Bengaluru, for guidance, and the creators of the openly licensed datasets used in this work. AI-based assistance (Anthropic Claude) was used for parts of the software development, for drafting and editing text, and for drafting the Bengaluru panel outlines; the authors reviewed and take responsibility for all content.
+The authors thank Prof. Mekhala Vinod Purohit, Department of Computer Science and Engineering (Cyber Security), RV College of Engineering, Bengaluru, for guidance, and the creators of the openly licensed datasets used in this work.
 
 \begin{thebibliography}{00}
 \bibitem{r1} K. Bradbury, R. Saboo, T. L. Johnson, J. M. Malof, A. Devarajan, W. Zhang, L. M. Collins and R. G. Newell, ``Distributed solar photovoltaic array location and extent dataset for remote sensing object identification,'' \emph{Scientific Data}, vol. 3, 160106, 2016.

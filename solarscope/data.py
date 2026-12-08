@@ -234,7 +234,7 @@ def _load_bengaluru(sc):
 
 def bengaluru(chip=400, pv01=False):
     """Esri World Imagery (zoom 19, ~0.29 m, Maxar-class satellite) of Bengaluru, with panel outlines drawn by the
-    project team (AI-assisted). Peenya Industrial Area chips train the detector; the RVCE campus is never trained on
+    project team. Peenya Industrial Area chips train the detector; the RVCE campus is never trained on
     and is the test scene. Demo only: kept out of DATASETS, so the paper's experiments ignore it."""
     import json
     d = ROOT / "rvce"

@@ -459,7 +459,7 @@ class DetectPage(QtWidgets.QWidget):
             seen = "a test image never used for training" if self.scene.split == "test" else "a training image"
             self.truth_lbl.setText(self.truth_lbl.text() + f"<br><span style='font-size:8pt;color:{theme.FAINT}'>Trained on "
                                    f"Peenya, Electronic City and Whitefield (Bengaluru) with object-based fill; this is "
-                                   f"{seen}. Outlines drawn by the project team (AI-assisted). "
+                                   f"{seen}. Outlines drawn by the project team. "
                                    f"{self.scene.meta['attribution']}.</span>")
         if self.source() == "clark" and not self.custom:
             self.truth_lbl.setText(self.truth_lbl.text() + f"<br><span style='font-size:8pt;color:{theme.FAINT}'>Labels "

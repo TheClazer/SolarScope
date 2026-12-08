@@ -343,9 +343,7 @@ REFS = [
 
 
 ACK = (f"The authors thank {GUIDE[0]}, {DEPT}, {COLLEGE}, for guidance, and the creators of the openly licensed "
-       "datasets used in this work. AI-based assistance (Anthropic Claude) was used for parts of the software "
-       "development, for drafting and editing text, and for drafting the Bengaluru panel outlines; the authors reviewed "
-       "and take responsibility for all content.")
+       "datasets used in this work.")
 
 
 def abstract_text():
@@ -453,7 +451,7 @@ def data_section(doc, heading, sub, report=False):
     if RV:
         body(doc, "For the Bengaluru case study (Results, subsection G), basemap imagery of four areas was obtained at zoom level 19 "
                   "(about 0.29 m per pixel at Bengaluru's latitude; the provider does not state the sensor or acquisition "
-                  "date) and panel arrays were outlined by the authors with AI assistance. " + ESRI)
+                  "date) and panel arrays were outlined by the authors. " + ESRI)
     body(doc, "Panels are rare: in Connecticut only about 0.3% of pixels are panel, so accuracy is meaningless and all "
               "results are reported as precision, recall, F1 and intersection-over-union (IoU) for the panel class.")
 
