@@ -1,6 +1,10 @@
 """SolarScope entry point:  python run.py"""
 import multiprocessing
+import os
 import sys
+
+# at most 2 background feature workers in the app (~1.5 GB RAM each); the experiments use more
+os.environ.setdefault("SOLAR_WORKERS", "2")
 
 from PySide6 import QtGui, QtWidgets
 

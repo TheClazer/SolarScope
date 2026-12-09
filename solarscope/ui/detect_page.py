@@ -11,7 +11,7 @@ from . import theme, anim
 from .image_view import ImageView, heat_rgba, outline, SEG_COLORS
 from .widgets import Card, Bars, muted, run_task, CLASS_NAMES
 from .. import data as D
-from ..engine import train_detector, Analysis, APP_MODELS
+from ..engine import train_detector, Analysis, APP_MODELS, CACHE
 from ..features import NAMES, GROUPS, N_FEATURES
 from ..experiments import GSDS
 
@@ -74,6 +74,7 @@ class DetectPage(QtWidgets.QWidget):
         self.analysis = None
         self.detectors = {}
         self.token = 0
+        self.running = self.pending = False
         self.tool = "inspect"
 
         root = QtWidgets.QVBoxLayout(self)
@@ -387,6 +388,12 @@ class DetectPage(QtWidgets.QWidget):
             self.view.set_message("No images found in data/raw")
             return
         self.view.set_image(img, fit=fit or self.view.shape is None, scale=scale)
+        self.analysis = None
+        self._clear_side(gsd)
+        if self.running:                 # one job at a time: the newest request runs when the current one ends
+            self.pending = True
+            return
+        self.running, self.pending = True, False
         self.token += 1
         tok = self.token
         src, name = self.det_source(), self.model_box.currentText()
@@ -397,8 +404,21 @@ class DetectPage(QtWidgets.QWidget):
             det = self.detectors.get(key) or train_detector(src, name, gsd, report=report)
             return det, Analysis(img, msk, gsd, det)
 
+        def finish():
+            self.running = False
+            if self.pending:
+                self.pending = False
+                self.analyse()
+                return True
+            return False
+
+        def failed(e):
+            self._busy(False, "Failed")
+            finish()
+
         def done(res):
-            if tok != self.token:
+            if finish():                 # the user moved on meanwhile: that newer request is now running
+                self.detectors[key] = res[0]
                 return
             det, an = res
             self.detectors[key] = det
@@ -413,7 +433,23 @@ class DetectPage(QtWidgets.QWidget):
             self.render(scan=True)
             self.refresh_side()
 
-        run_task(self, job, on_done=done, on_progress=self._prog, on_error=lambda e: self._busy(False, "Failed"))
+        run_task(self, job, on_done=done, on_progress=self._prog, on_error=failed)
+
+    def _clear_side(self, gsd):
+        """Never show the previous image's numbers next to a new image."""
+        for k in self.kpi.values():
+            k.clear()
+        self.table.setRowCount(0)
+        src = self.det_source()
+        cached = (src, self.model_box.currentText(), round(gsd, 2)) in self.detectors or             (CACHE / f"{src}_{self.model_box.currentText().replace(' ', '')}_{gsd:.2f}.pkl").exists()
+        self.truth_lbl.setText("Working…" if cached else
+                               f"First time at this place and sharpness: the detector is being trained now and "
+                               f"saved, which can take a few minutes and uses a lot of CPU. Next time it opens "
+                               f"instantly.")
+        self.why_hint.show()
+        self.why_prob.setText("")
+        self.why_more.hide()
+        self._toggle_clues(False)
 
     def _busy(self, on, text=""):
         self.progress.setVisible(on)
