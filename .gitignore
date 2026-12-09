@@ -10,3 +10,4 @@ models/
 cache/
 results/*.pkl
 ~$*
+docs/demo/_frames/
