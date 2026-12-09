@@ -13,7 +13,16 @@ question: **how sharp does the satellite image have to be?**
 
 ![Live detection on the RVCE campus](docs/screenshots/detect.png)
 *Live detection on the RVCE campus, Bengaluru: panels found (amber), the team's outlines (green), the result, and the
-20 clues behind one decision. Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community.*
+reason behind one decision in plain words (all 20 clues one click away). Imagery: Esri, Maxar, Earthstar Geographics,
+and the GIS User Community.*
+
+![Explore: any place on Earth](docs/screenshots/explore.png)
+*Explore: type any place; SolarScope downloads today's satellite photo of a 300 × 300 m square, finds the arrays and
+reads which way each one faces.*
+
+![Time machine](docs/screenshots/explore_then.png)
+*Time machine: the same spot in January 2018, with today's panels outlined. Dragging back to January 2017 shows bare
+roofs. Imagery: Esri World Imagery Wayback.*
 
 ![Resolution study](docs/screenshots/resolution.png)
 *Resolution study: the same rooftops at 80 cm, with a detector retrained for that sharpness (left) and the 30 cm
@@ -23,7 +32,7 @@ detector reused (right).*
 
 | Path | What |
 |---|---|
-| `run.bat` / `python run.py` | The desktop app: **Overview**, **Live detection** (place, satellite sharpness, classifier, *Why here?*, click-to-correct), **Resolution study** and **Lab** |
+| `run.bat` / `python run.py` | The desktop app: **Overview**, **Live detection** (place, satellite sharpness, classifier, *Why here?*, click-to-correct), **Explore** (any place on Earth, panel direction, time machine over Esri Wayback photos since 2014), **Resolution study** and **Lab** |
 | `solarscope/` | Data loaders, ground-scale features, from-scratch classifiers (`ml/`), detection, experiments, figures, UI |
 | `results/` | Experiment results (JSON) |
 | `figures/` | Figures used by the paper, report and Lab |

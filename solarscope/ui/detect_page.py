@@ -250,15 +250,25 @@ class DetectPage(QtWidgets.QWidget):
 
         self.why = Card("")
         self.why.header.insertWidget(0, step(5, "Why here?"))
-        self.why_hint = muted("Choose “Explain” above the image and click any spot. You will see the 20 clues the model "
-                              "measured there and whether they look like a panel.")
+        self.why_hint = muted("Choose “Explain” above the image and click any spot to see whether the model calls it "
+                              "a panel, and why.")
         self.why.add(self.why_hint)
         self.why_prob = QtWidgets.QLabel("")
         self.why_prob.setWordWrap(True)
+        self.why_prob.setTextFormat(Qt.RichText)
         self.why.add(self.why_prob)
+        self.why_more = QtWidgets.QPushButton("Show all 20 clues")
+        self.why_more.setObjectName("ghost")
+        self.why_more.setCheckable(True)
+        self.why_more.setCursor(Qt.PointingHandCursor)
+        self.why_more.toggled.connect(self._toggle_clues)
+        self.why_more.hide()
+        self.why.add(self.why_more)
         self.why_bars = Bars(row_h=17, label_w=118)
+        self.why_bars.hide()
         self.why.add(self.why_bars)
         self.why_note = muted("")
+        self.why_note.hide()
         self.why.add(self.why_note)
         sl.addWidget(self.why)
 
@@ -398,7 +408,9 @@ class DetectPage(QtWidgets.QWidget):
             self.why_prob.setText("")
             self.why_bars.set_items([])
             self.why_note.setText("")
-            self.render(fade=True)
+            self.why_more.hide()
+            self._toggle_clues(False)
+            self.render(scan=True)
             self.refresh_side()
 
         run_task(self, job, on_done=done, on_progress=self._prog, on_error=lambda e: self._busy(False, "Failed"))
@@ -415,7 +427,7 @@ class DetectPage(QtWidgets.QWidget):
             self.status.setText(f"Training {self.model_box.currentText()} for this sharpness (one time only)…")
 
     # ------------------------------------------------------------------ rendering
-    def render(self, fade=False):
+    def render(self, fade=False, scan=False):
         a = self.analysis
         if a is None:
             return
@@ -435,7 +447,7 @@ class DetectPage(QtWidgets.QWidget):
             rgba[outline(fill, 2)] = (217, 119, 6, 255)
         if self.views["truth"].isChecked() and a.truth is not None:
             rgba[outline(a.truth, 2)] = (22, 163, 74, 255)
-        self.view.set_overlay(rgba, fade=fade)
+        self.view.set_overlay(rgba, fade=fade, scan=scan)
 
     def refresh_side(self):
         a = self.analysis
@@ -503,10 +515,14 @@ class DetectPage(QtWidgets.QWidget):
         verdict = "Panel" if p >= self.analysis.det.threshold else "Not a panel"
         col = theme.ACCENT if verdict == "Panel" else theme.MUTED
         self.why_hint.hide()
+        pct = ex["pct"]
+        reasons = self._reasons(ex["features"], pct, verdict == "Panel")
         self.why_prob.setText(f"<span style='font-size:13pt;font-weight:600;color:{col}'>{verdict}</span>"
                               f"&nbsp;&nbsp;<span style='color:{theme.MUTED}'>{p*100:.0f}% sure "
-                              f"(needs {self.analysis.det.threshold*100:.0f}% to count)</span>")
-        pct = ex["pct"]
+                              f"(needs {self.analysis.det.threshold*100:.0f}% to count)</span>"
+                              + (f"<br><span style='color:{theme.TEXT}'>Mainly because of its {reasons}.</span>"
+                                 if reasons else ""))
+        self.why_more.show()
         items = []
         for g, title in (("colour", "Colour"), ("texture", "Texture"), ("geometry", "Shape"), ("context", "Surroundings")):
             items.append((title, None, None, ""))                     # group heading
@@ -527,12 +543,35 @@ class DetectPage(QtWidgets.QWidget):
         self.why_note.setText(note)
         anim.fade_in(self.why, 200)
 
+    def _reasons(self, f, pct, panel):
+        """The 2-3 clues that push this spot most towards the verdict, in words."""
+        det = self.analysis.det
+        X, y = det.X, det.y
+        if not (y == 1).any() or not (y == 0).any():
+            return ""
+        m1, m0 = X[y == 1].mean(0), X[y == 0].mean(0)
+        sd = X.std(0) + 1e-6
+        side = np.sign(m1 - m0) if panel else np.sign(m0 - m1)
+        push = (f - (m1 + m0) / 2) * side / sd
+        top = [i for i in np.argsort(-push)[:3] if push[i] > 0.3]
+        word = lambda q: "high" if q >= 0.67 else "low" if q <= 0.33 else "middling"
+        parts = [f"{word(pct[i])} {NAMES[i].lower()}" for i in top]
+        return ", ".join(parts[:-1]) + " and " + parts[-1] if len(parts) > 1 else "".join(parts)
+
+    def _toggle_clues(self, on):
+        if self.why_more.isChecked() != on:
+            self.why_more.setChecked(on)
+            return
+        self.why_bars.setVisible(on)
+        self.why_note.setVisible(on)
+        self.why_more.setText("Hide the clues" if on else "Show all 20 clues")
+
     def _corr_text(self):
         a = self.analysis
         n = len(a.det.corrections) if a else 0
         self.corr_lbl.setText(f"{n} correction{'s' if n != 1 else ''} so far. Retraining takes a few seconds and "
                               "applies to every image." if n else
-                              "Spotted a mistake? Choose “Mark missed panel” or “Mark false alarm”, click the spot, "
+                              "Spotted a mistake? Choose “Missed panel” or “False alarm”, click the spot, "
                               "then retrain.")
         self.retrain_btn.setEnabled(n > 0)
 
@@ -549,7 +588,7 @@ class DetectPage(QtWidgets.QWidget):
 
         def done(_):
             self._busy(False)
-            self.render(fade=True)
+            self.render(scan=True)
             self.refresh_side()
             self.status.setText("Retrained with your corrections.")
         run_task(self, job, on_done=done, on_error=lambda e: self._busy(False, "Retrain failed"))

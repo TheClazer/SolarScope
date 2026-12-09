@@ -1,10 +1,10 @@
-"""SolarScope main window: Overview · Live detection · Resolution study · Lab."""
+"""SolarScope main window: Overview · Live detection · Explore · Resolution study · Lab."""
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
 from . import theme, anim
 
-PAGES = ["Overview", "Live detection", "Resolution study", "Lab"]
+PAGES = ["Overview", "Live detection", "Explore", "Resolution study", "Lab"]
 
 HELP = f"""<h3 style='margin:0'>What is SolarScope?</h3>
 <p>It finds solar panel installations in high-resolution satellite images, counts them and estimates their area and
@@ -13,6 +13,8 @@ power. It also tests <b>how sharp a satellite image must be</b> for this to work
 <b>Live detection</b>: pick a place (the RVCE campus opens first), a satellite sharpness and a classifier. Amber areas
 are panels SolarScope found; green outlines are panels people drew. Click <i>Explain</i> and then any spot to see why.
 Mark mistakes and retrain.<br>
+<b>Explore</b>: type any place on Earth. SolarScope downloads today's satellite photo, finds the panels and shows which
+way they face. The time machine flips back through older photos of the same spot.<br>
 <b>Resolution study</b>: drag the slider to see detection on coarser satellites, with and without retraining.<br>
 <b>Lab</b>: every experiment and figure from the paper.</p>
 <p style='color:{theme.MUTED}'>Scroll to zoom, drag to move. Right-click in Explain mode marks a false alarm.</p>"""
@@ -99,11 +101,13 @@ class MainWindow(QtWidgets.QMainWindow):
         from .detect_page import DetectPage
         from .resolution_page import ResolutionPage
         from .lab_page import LabPage
+        from .explore_page import ExplorePage
         self.overview = OverviewPage()
         self.detect = DetectPage()
+        self.explore = ExplorePage()
         self.resolution = ResolutionPage()
         self.lab = LabPage()
-        for w in (self.overview, self.detect, self.resolution, self.lab):
+        for w in (self.overview, self.detect, self.explore, self.resolution, self.lab):
             self.stack.addWidget(w)
         self.overview.go.connect(self.open_page)
         self.nav.idClicked.connect(self.open_page)

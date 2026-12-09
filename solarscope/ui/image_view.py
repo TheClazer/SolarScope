@@ -51,8 +51,20 @@ class ImageView(QtWidgets.QGraphicsView):
         self.setBackgroundBrush(QtGui.QColor(theme.SUNKEN))
         self.setFrameShape(QtWidgets.QFrame.NoFrame)
         self.img_item = self.scene().addPixmap(QtGui.QPixmap())
-        self.ov_item = self.scene().addPixmap(QtGui.QPixmap())
+        # overlays sit inside a clipping rectangle, so a scan can reveal them left to right
+        self.clip = QtWidgets.QGraphicsRectItem()
+        self.clip.setPen(Qt.NoPen)
+        self.clip.setFlag(QtWidgets.QGraphicsItem.ItemClipsChildrenToShape)
+        self.scene().addItem(self.clip)
+        self.ov_item = QtWidgets.QGraphicsPixmapItem(self.clip)
+        self.scan_line = QtWidgets.QGraphicsRectItem()
+        self.scan_line.setPen(Qt.NoPen)
+        self.scan_line.setZValue(5)
+        self.scan_line.hide()
+        self.scene().addItem(self.scan_line)
+        self._scan = None
         self.marks = []
+        self.items = []
         self.shape = None
         self.scale_f = 1.0
         self.user_zoomed = False
@@ -75,23 +87,73 @@ class ImageView(QtWidgets.QGraphicsView):
         self.shape = img.shape[:2]
         self.scale_f = scale
         self.img_item.setPixmap(QtGui.QPixmap.fromImage(to_qimage(img)))
-        for it in (self.img_item, self.ov_item):
-            it.setScale(scale)
+        self.img_item.setScale(scale)
+        self.ov_item.setScale(scale)
         self.scene().setSceneRect(0, 0, img.shape[1] * scale, img.shape[0] * scale)
+        self._stop_scan()
+        self.clip.setRect(self.scene().sceneRect())
         self.ov_item.setPixmap(QtGui.QPixmap())
         self.set_message("")
         if fit:
             self.user_zoomed = False
             self.fit()
 
-    def set_overlay(self, rgba, fade=False):
+    def set_overlay(self, rgba, fade=False, scan=False):
         self.ov_item.setPixmap(QtGui.QPixmap.fromImage(to_qimage(rgba)) if rgba is not None else QtGui.QPixmap())
-        if fade:                                   # detections appear softly instead of popping in
+        if scan:
+            self.ov_item.setOpacity(1.0)
+            self.scan()
+        elif fade:                                   # detections appear softly instead of popping in
             from . import anim
             self.ov_item.setOpacity(0.0)
             anim.tween(0, 1, 380, lambda v: self.ov_item.setOpacity(v))
         else:
             self.ov_item.setOpacity(1.0)
+
+    def scan(self, ms=1500, on_done=None):
+        """A bright line sweeps across the photo and the detections appear behind it."""
+        from . import anim
+        self._stop_scan()
+        r = self.scene().sceneRect()
+        bw = max(6.0, r.width() * 0.045)
+        g = QtGui.QLinearGradient(0, 0, bw, 0)
+        g.setColorAt(0.0, QtGui.QColor(245, 158, 11, 0))
+        g.setColorAt(0.85, QtGui.QColor(245, 158, 11, 110))
+        g.setColorAt(1.0, QtGui.QColor(255, 255, 255, 235))
+        self.scan_line.setBrush(QtGui.QBrush(g))
+        self.scan_line.setRect(0, 0, bw, r.height())
+        self.scan_line.show()
+
+        def step(t):
+            x = r.width() * t
+            self.clip.setRect(0, 0, x, r.height())
+            self.scan_line.setPos(x - bw, 0)
+
+        def done():
+            self._stop_scan()
+            if on_done:
+                on_done()
+        step(0)
+        self._scan = anim.tween(0, 1, ms, step, done, easing=QtCore.QEasingCurve.InOutSine)
+
+    def _stop_scan(self):
+        if self._scan is not None:
+            a, self._scan = self._scan, None
+            a.stop()
+        self.scan_line.hide()
+        self.clip.setRect(self.scene().sceneRect())
+
+    def add_item(self, item):
+        """Extra vector graphics on top of the photo, in image pixel coordinates."""
+        item.setScale(self.scale_f)
+        item.setZValue(4)
+        self.scene().addItem(item)
+        self.items.append(item)
+
+    def clear_items(self):
+        for it in self.items:
+            self.scene().removeItem(it)
+        self.items = []
 
     def fit(self):
         if self.shape:

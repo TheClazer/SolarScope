@@ -14,6 +14,7 @@ if __name__ == "__main__":
     app = QtWidgets.QApplication(sys.argv); app.setStyle("Fusion"); app.setStyleSheet(theme.QSS); theme.setup_pyqtgraph()
     from solarscope.ui.main_window import MainWindow
     from solarscope.ui.widgets import Task
+    from solarscope.ui.explore_page import Job
     OUT.mkdir(parents=True, exist_ok=True)
     w = MainWindow(); w.resize(1600, 960); w.show()
 
@@ -24,7 +25,7 @@ if __name__ == "__main__":
 
     def wait(mx=1800):
         pump(0.5); t = time.time()
-        while Task._alive and time.time() - t < mx:
+        while (Task._alive or Job._alive) and time.time() - t < mx:
             pump(0.2)
         pump(0.8)
 
@@ -42,7 +43,12 @@ if __name__ == "__main__":
         ins = max(a.installs, key=lambda i: i["confidence"])
         dp.show_why(int(ins["x"]), int(ins["y"])); pump(0.6)
     shot("detect")
-    w.open_page(2)
+    w.open_page(2); pump(0.5); wait(); pump(2.5); wait(); pump(1.0); shot("explore")
+    ep = w.explore
+    if len(ep.frames) > 2:                                  # time machine: an early photo with today's outlines
+        ep.slider.setValue(1); pump(0.8); shot("explore_then")
+        ep.slider.setValue(ep.slider.maximum()); pump(0.5)
+    w.open_page(3)
     w.resolution.slider.setValue(4); pump(1.2); shot("resolution")
-    w.open_page(3); pump(1.5); shot("lab")
+    w.open_page(4); pump(1.5); shot("lab")
     print("screenshots saved")
