@@ -1,6 +1,6 @@
 .venv/
-dist/
-build/
+/dist/
+/build/
 *.spec
 __pycache__/
 *.pyc
@@ -11,3 +11,4 @@ cache/
 results/*.pkl
 ~$*
 docs/demo/_frames/
+web/node_modules/

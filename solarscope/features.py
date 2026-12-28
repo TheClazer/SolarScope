@@ -8,6 +8,7 @@ Groups (used in the ablation study):
   context   compared with the surroundings         panels: darker / bluer than the roof they sit on
 """
 import os
+import zlib
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 
 import numpy as np
@@ -105,7 +106,7 @@ def prepare_scene(scene, gsd, train, per_scene_pos=2500, neg_ratio=8, max_points
     F = feature_maps(img, gsd, threads=2)
     out = {"name": scene.name, "split": scene.split, "gsd": gsd, "shape": msk.shape}
     if train:
-        rng = np.random.default_rng(seed + hash(scene.name) % 1000)
+        rng = np.random.default_rng(seed + zlib.crc32(scene.name.encode()) % 1000)
         flat = F.reshape(-1, F.shape[-1])
         pos = np.flatnonzero(msk)
         neg = np.flatnonzero(~msk)
@@ -116,7 +117,7 @@ def prepare_scene(scene, gsd, train, per_scene_pos=2500, neg_ratio=8, max_points
         dark = neg[flat[neg, IDX_BRIGHT] < np.quantile(flat[neg, IDX_BRIGHT], 0.15)]
         blue = neg[flat[neg, IDX_BLUE] > np.quantile(flat[neg, IDX_BLUE], 0.85)]
         hard = np.unique(np.concatenate([dark, blue]))
-        # Bengaluru labels are drawn by hand and miss some panels, so its darkest unlabelled pixels are often panels
+        # Bengaluru labels are AI-drafted and miss some panels, so its darkest unlabelled pixels are often panels
         k_hard = 0 if scene.source == "rvce" else min(len(hard), int(n_neg * 0.6))
         negs = np.concatenate([rng.choice(hard, k_hard, replace=False) if k_hard else np.array([], int),
                                rng.choice(neg, min(len(neg), n_neg - k_hard), replace=False)])

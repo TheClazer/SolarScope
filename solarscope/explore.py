@@ -8,6 +8,7 @@ import io
 import json
 import math
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -80,21 +81,31 @@ def releases():
     return sorted(out)
 
 
-def tile(release, x, y, z=Z):
-    """One 256x256 tile as an RGB array, or None if this release has no tile there."""
+def tile_bytes(release, x, y, z=Z, tries=1):
+    """One map tile as JPEG bytes from the disk cache or Esri, or None if this release has no tile there."""
     p = CACHE / "tiles" / str(release) / str(z) / str(y) / f"{x}.jpg"
     if p.exists():
-        b = p.read_bytes()
-        return None if not b else np.array(Image.open(io.BytesIO(b)).convert("RGB"))
+        return p.read_bytes() or None
     try:
-        b = _get(TILE_URL.format(r=release, z=z, y=y, x=x))
+        b = _get(TILE_URL.format(r=release, z=z, y=y, x=x), tries=tries)
     except urllib.error.HTTPError as e:
         if e.code != 404:
             raise
         b = b""
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_bytes(b)
-    return None if not b else np.array(Image.open(io.BytesIO(b)).convert("RGB"))
+    t = p.with_suffix(f".{threading.get_ident()}.tmp")       # map and scans may fetch the same tile at once
+    t.write_bytes(b)
+    try:
+        t.replace(p)
+    except PermissionError:                                  # someone is reading the finished copy
+        t.unlink(missing_ok=True)
+    return b or None
+
+
+def tile(release, x, y, z=Z):
+    """One 256x256 tile as an RGB array, or None if this release has no tile there."""
+    b = tile_bytes(release, x, y, z, tries=6)
+    return None if b is None else np.array(Image.open(io.BytesIO(b)).convert("RGB"))
 
 
 def source_release(release, x, y, z=Z):
@@ -252,16 +263,37 @@ def _edges(img):
     return np.hypot(ndi.sobel(g, 0), ndi.sobel(g, 1))
 
 
-def _offset(ref, img):
-    """(dy, dx) that moves img onto ref: phase correlation of edge maps (robust to colour changes between years)."""
-    a, b = _edges(ref), _edges(img)
-    a, b = a - a.mean(), b - b.mean()
-    w = np.outer(np.hanning(a.shape[0]), np.hanning(a.shape[1]))
-    R = np.fft.fft2(a * w) * np.conj(np.fft.fft2(b * w))
-    r = np.abs(np.fft.ifft2(R / (np.abs(R) + 1e-6)))
-    dy, dx = np.unravel_index(np.argmax(r), r.shape)
-    h, wd = a.shape
-    return (dy - h if dy > h // 2 else dy), (dx - wd if dx > wd // 2 else dx)
+def _norm(e):
+    return (e - e.mean()) / (e.std() + 1e-6)
+
+
+def _shrink(e, k):
+    h, w = e.shape[0] // k * k, e.shape[1] // k * k
+    return e[:h, :w].reshape(h // k, k, w // k, k).mean((1, 3))
+
+
+def _align(ref, big, m):
+    """(dy, dx) in [-m, m] such that big[m-dy : m-dy+side, m-dx : m-dx+side] best matches ref.
+    Exhaustive search of edge-map correlation (coarse at 1/4 size, then refined), which is far more reliable
+    than phase correlation when buildings lean differently between satellite passes."""
+    side = ref.shape[0]
+    er, eb = _edges(ref), _edges(big)
+    k = 4
+    R, B, mk = _norm(_shrink(er, k)), _shrink(eb, k), m // k
+    sk = R.shape[0]
+    best = (-9.0, 0, 0)
+    for a in range(-mk, mk + 1):
+        for b in range(-mk, mk + 1):
+            w = B[mk - a:mk - a + sk, mk - b:mk - b + sk]
+            best = max(best, (float((R * _norm(w)).mean()), a * k, b * k))
+    R = _norm(er)
+    _, a0, b0 = best
+    best = (-9.0, a0, b0)
+    for a in range(max(-m, a0 - k), min(m, a0 + k) + 1):
+        for b in range(max(-m, b0 - k), min(m, b0 + k) + 1):
+            w = eb[m - a:m - a + side, m - b:m - b + side]
+            best = max(best, (float((R * _norm(w)).mean()), a, b))
+    return best[1], best[2]
 
 
 def snapshots(lat, lon):
@@ -318,9 +350,7 @@ def history(lat, lon, report=None):
         if not frames:
             img = big[M:M + side, M:M + side]
         else:
-            ref = frames[0]["image"]
-            dy, dx = _offset(ref, big[M:M + side, M:M + side])
-            dy, dx = int(np.clip(dy, -M, M)), int(np.clip(dx, -M, M))
+            dy, dx = _align(frames[0]["image"], big, M)
             img = big[M - dy:M - dy + side, M - dx:M - dx + side]
         frames.append(dict(s, image=np.ascontiguousarray(img)))
     frames = frames[::-1]

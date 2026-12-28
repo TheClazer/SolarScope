@@ -11,7 +11,7 @@ HELP = f"""<h3 style='margin:0'>What is SolarScope?</h3>
 power. It also tests <b>how sharp a satellite image must be</b> for this to work.</p>
 <p><b>Overview</b>: the project in one page.<br>
 <b>Live detection</b>: pick a place (the RVCE campus opens first), a satellite sharpness and a classifier. Amber areas
-are panels SolarScope found; green outlines are panels people drew. Click <i>Explain</i> and then any spot to see why.
+are panels SolarScope found; green outlines are the labels (AI-drafted for Bengaluru). Click <i>Explain</i> and then any spot to see why.
 Mark mistakes and retrain.<br>
 <b>Explore</b>: type any place on Earth. SolarScope downloads today's satellite photo, finds the panels and shows which
 way they face. The time machine flips back through older photos of the same spot.<br>

@@ -51,6 +51,7 @@ def load(name):
 E1, E2, E3, E4, E5, E6 = (load(n) for n in ("e1_connecticut", "e2_connecticut", "e3_transfer", "e4_connecticut",
                                             "e5_connecticut", "e6_adaptation"))
 EC = load("e2_clark")
+SR, SC = load("shape_rvce"), load("shape_connecticut")          # the second forest and array completion
 RV = load("rvce_case")          # Bengaluru case study (docs/rvce_case.py); None when the RVCE data is not present
 ESRI = "Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community (Esri World Imagery)."
 if EC:
@@ -62,7 +63,7 @@ if EC:
 if RV:
     DS_ROWS.append(("Bengaluru case study (this work)", "Satellite basemap (Esri World Imagery, zoom 19)", "≈0.29 m",
                     "Bengaluru, India", f"{RV['n_train_chips'] + RV['n_val_chips']} chips / RVCE campus",
-                    "Imagery © Esri and providers; labels by the authors"))
+                    "Imagery © Esri and providers; AI-drafted labels, to be checked by the authors"))
 MAXAR = "© 2023 Maxar Technologies. This imagery is provided under the Creative Commons Attribution-NonCommercial 4.0 International Public License. (https://creativecommons.org/licenses/by-nc/4.0/legalcode#s3a1Ai)"
 
 
@@ -387,7 +388,9 @@ def abstract_text():
         blr = d["Trained in Bengaluru + object fill"]
         parts.append(f" On a small case study of the RV College of Engineering campus in Bengaluru ({RV['n_true']} installations), "
                      "detectors trained in the USA and Germany find none of them, while one trained on other Bengaluru areas "
-                     f"with an object-based fill step finds {pct(blr['obj_recall'])}.")
+                     f"with an object-based fill step finds {pct(blr['obj_recall'])}, mostly at the cost of false alarms. "
+                     f"A second random forest that judges the shape of each blob raises the share of correct detections from "
+                     f"{pct(SR['test_one_stage']['correct'])} to {pct(SR['test_whole']['correct'])}, but finds {pct(SR['test_whole']['found'])}.")
     parts.append(" All methods are packaged in SolarScope, an interactive desktop application that explains every detection.")
     return "".join(parts)
 
@@ -451,7 +454,7 @@ def data_section(doc, heading, sub, report=False):
     if RV:
         body(doc, "For the Bengaluru case study (Results, subsection G), basemap imagery of four areas was obtained at zoom level 19 "
                   "(about 0.29 m per pixel at Bengaluru's latitude; the provider does not state the sensor or acquisition "
-                  "date) and panel arrays were outlined by the authors. " + ESRI)
+                  "date). Panel outlines were drafted with an AI tool and have still to be checked by the authors. " + ESRI)
     body(doc, "Panels are rare: in Connecticut only about 0.3% of pixels are panel, so accuracy is meaningless and all "
               "results are reported as precision, recall, F1 and intersection-over-union (IoU) for the panel class.")
 
@@ -659,17 +662,37 @@ def results_section(doc, heading, sub, fig_w, report=False):
                   "object-based step: the image is segmented by K-means on smoothed colour followed by connected "
                   "components, and every segment whose mean panel probability exceeds a threshold is marked as panel in "
                   f"full. With the threshold ({RV['object_fill']['threshold']:.2f}) chosen on the validation chips, "
-                  f"validation pixel F1 rose from {f2(vf['pixel only'])} to {f2(vf['object fill'])}. Because the hand-drawn "
+                  f"validation pixel F1 rose from {f2(vf['pixel only'])} to {f2(vf['object fill'])}. Because the drafted "
                   "outlines may miss panels, hard-negative sampling was not used for these areas. On the RVCE campus "
                   f"the detector finds {found} of {RV['n_true']} installations ({pct(blr['obj_recall'])}) with pixel F1 "
                   f"{f2(blr['f1'])}, but only {pct(blr['obj_precision'])} of its detections are real panels: bus roofs in a "
-                  "depot, dark slabs and water tanks remain false alarms. The test set is small, its labels were drawn by the "
-                  "authors, and the campus was also inspected while comparing early design variants, so these numbers are "
+                  "depot, dark slabs and water tanks remain false alarms. The test set is small, its labels are "
+                  "AI-drafted and not yet fully checked, and the campus was also inspected while comparing early design variants, so these numbers are "
                   "indicative. They nevertheless reproduce the cross-region finding of subsection C on Indian data: a "
                   "detector must be trained for the region it will map.")
         figure(doc, "fig_rvce", "Fig. 7. RVCE campus, Bengaluru: detections of the Bengaluru detector (amber) and the "
-                                "authors' outlines (green), and installations found by detectors trained in three regions. "
+                                "AI-drafted outlines (green), and installations found by detectors trained in three regions. "
                                 + ESRI, fig_w)
+        sub(doc, "H. Judging shapes and completing arrays")
+        a, b, c = SR["test_one_stage"], SR["test_two_stage"], SR["test_whole"]
+        ca, cb, cc = SC["test_one_stage"], SC["test_two_stage"], SC["test_whole"]
+        body(doc, "A pixel classifier cannot see that a dark patch is a car or a roof edge. We therefore let it propose blobs "
+                  "generously and train a second random forest (80 trees, depth 10) to accept or reject each blob from 20 "
+                  "measurements of its size, outline, colour contrast, row regularity and neighbours. Training blobs come from "
+                  "three-fold cross-validation, so each was proposed by a pixel forest that had not seen its image "
+                  f"({SR['training_blobs']:,} Bengaluru blobs, {SR['training_blobs_real']} of them panels). The proposal threshold "
+                  "and the acceptance cut-off are chosen on validation images.")
+        body(doc, "Arrays were still often found in parts. A final step keeps a weaker blob within 6 m of an accepted one if "
+                  "their colour and direction agree, then grows each array to pixels of its own colour inside its smallest "
+                  "enclosing rectangle. Its settings were also chosen on the Bengaluru validation images.")
+        body(doc, f"On the campus, correct detections rise from {pct(a['correct'])} to {pct(b['correct'])} and installation F1 "
+                  f"from {f2(a['installation_f1'])} to {f2(b['installation_f1'])}, while installations found fall from "
+                  f"{pct(a['found'])} to {pct(b['found'])}. Completion then raises pixel F1 from {f2(b['pixel_f1'])} to "
+                  f"{f2(c['pixel_f1'])}. On the {SC['test_images']} Connecticut test tiles the shape check lowers installation F1 "
+                  f"from {f2(ca['installation_f1'])} to {f2(cb['installation_f1'])}; with completion it is "
+                  f"{f2(cc['installation_f1'])}, and pixel F1 rises from {f2(cb['pixel_f1'])} to {f2(cc['pixel_f1'])}. The second "
+                  "forest thus trades recall for precision, which pays off only where false alarms dominate. The campus is one "
+                  "image that was inspected during development, so its gains need confirmation on new sites.")
 
 
 def discussion(doc, heading):
@@ -687,9 +710,9 @@ def discussion(doc, heading):
            "this; a larger labelled real-satellite dataset would strengthen it further." if EC else
            "The real Gaofen-2 results support the trend; adding the 31 cm WorldView-3 labels of [3] is the next step."),
         "**Classical versus deep models.** CNNs are known to outperform hand-crafted features [6]; our aim was to make the "
-        "effect of resolution measurable and explainable. A U-Net [15] baseline is planned as an extension.",
+        "effect of resolution measurable and explainable. A comparison with a U-Net [15] is left to future work.",
         ("**Indian context.** The Bengaluru case study confirms that foreign detectors fail on Indian rooftops and that "
-         "local training data helps, but it is small and its labels were drawn by the authors. Water tanks, dark slabs "
+         "local training data helps, but it is small and its labels are AI-drafted and not yet fully checked. Water tanks, dark slabs "
          "and vehicle roofs are the main look-alikes; a larger, independently labelled set from several Indian cities is "
          "the most important next step." if RV else
          "**Indian context.** No public rooftop PV labels exist for India. Dense roofs, black water tanks and dark slabs are "
@@ -1040,7 +1063,9 @@ def build_report():
         ("solarscope/experiments.py", "Experiments E1–E6 with cached features; results written as JSON"),
         ("solarscope/figures.py", "Publication figures from the results"),
         ("solarscope/facts.py", "Headline numbers read from the results, shared by the app, paper and slides"),
-        ("solarscope/ui/", "SolarScope desktop application (PySide6): Overview, Live detection, Resolution study and Lab"),
+        ("solarscope/shape.py, scan.py", "Shape check by a second random forest, array completion, and one full scan"),
+        ("solarscope/ml/search.py", "Hill climbing, random restarts and simulated annealing"),
+        ("web/, solarscope/server.py", "SolarScope desktop application (Svelte interface in a PySide6 window): Map, Lab, Results and Labels"),
     ], [4.5, 11.0], size=10, caption="Table: Software modules")
     page_break(doc)
     results_section(doc, H, S, fig_w=15.0, report=True)
@@ -1048,34 +1073,35 @@ def build_report():
 
     # application chapter
     H(doc, "The SolarScope Application")
-    body(doc, "SolarScope is a desktop application (Python, PySide6) that turns the research pipeline into an interactive tool "
-              "that a first-time viewer can follow. It has four screens: **Overview** explains the project in plain words; "
-              "**Live detection** runs the detector on an image, step by step; **Resolution study** lets the viewer drag the "
-              "satellite sharpness and compare a retrained detector with a reused one; and **Lab** shows every experiment.")
-    for shot, cap in (("overview", "Overview: what SolarScope does, how it works and what was found."),
-                      ("detect", "Live detection on the RVCE campus: detections (amber), the team's outlines (green), the result "
-                                 "and the evidence behind one decision (‘Why here?’)."),
-                      ("resolution", "Resolution study: the same rooftops at 80 cm, retrained (left) versus the 30 cm detector "
-                                     "reused (right), with the curve over all test tiles."),
-                      ("lab", "Lab: every experiment with a one-line takeaway.")):
+    body(doc, "SolarScope is a desktop application (Python and PySide6, with an interface in Svelte and TypeScript). It has "
+              "four screens. **Map** scans a place and shows each stage: photo, votes, shapes and arrays. **Lab** trains models, "
+              "clusters pixels and runs local search live. **Results** shows the experiments. **Labels** lets the team check the "
+              "AI-drafted outlines and retrain.")
+    for shot, cap in (("map", "Map: the RVCE campus after a scan, with detected arrays in amber. " + ESRI),
+                      ("lab_tree", "Lab: a model trained live on real pixels."),
+                      ("search", "Lab: local search for the vote threshold that gives the best F1."),
+                      ("results", "Results: one forest compared with the full detector.")):
         figure(doc, shot, f"Figure: {cap}", 15.0, folder=SHOTS)
+    S(doc, "Search and clustering in the Lab")
+    body(doc, "Choosing the vote threshold is a one-variable optimisation problem with several local maxima. Hill climbing stops "
+              "at the nearest one. Random restarts and simulated annealing, which sometimes accepts a worse step, can reach a "
+              "better one. K-means and bisecting K-means group the pixels of a photo by colour and texture; comparing the clusters "
+              "with the labels (purity, entropy, F1) shows that no cluster corresponds to panels.")
     S(doc, "How to use it")
     numbered(doc, [
-        "Open **Live detection**. Step 1: choose a place (the RVCE campus opens first) and an image. Test images were "
-        "never used in training.",
-        "Step 2: drag the **satellite sharpness** slider to simulate sharper or coarser satellites.",
-        "Step 3: choose the classifier. The first use of a classifier at a sharpness trains it once; later uses are instant.",
-        "Step 4: read the result: installations found, panel area, estimated capacity, and the comparison with labels.",
-        "Step 5: choose **Explain** and click any spot to see why it was or was not called a panel. Use **Missed panel** "
-        "and **False alarm** on mistakes, then **Retrain with my corrections**.",
-        "Open **Resolution study** and **Lab** for the research results.",
+        "On **Map**, choose a place or search for one. The app fetches the photo, unless it is already saved, and scans it.",
+        "Step through **Photo**, **Votes**, **Shapes** and **Arrays** to see what each stage did.",
+        "Click any spot to see the 30 votes, the path through one tree, and the shape check.",
+        "Choose an array to see its area, estimated power and direction. **Mark as not a panel** removes a mistake.",
+        "Press **Years** to compare older photos of the same place.",
+        "Press **Present** for a guided demonstration of about five minutes, and **Q&A** for likely questions.",
     ])
     page_break(doc)
     discussion(doc, H)
     S(doc, "Future work")
     bullets(doc, [
         "Build a larger, independently labelled test set from several Indian cities.",
-        "Add a U-Net convolutional baseline [15] (planned for the Deep Learning course).",
+        "Compare with a convolutional network such as U-Net [15].",
         "Model atmospheric effects and off-nadir viewing in the resolution simulation.",
     ])
     conclusion(doc, H)

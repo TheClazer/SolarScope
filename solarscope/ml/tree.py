@@ -1,4 +1,4 @@
-"""CART decision tree written from scratch (Gini / entropy, sample weights)."""
+"""CART decision tree written from scratch (Gini / entropy / classification error, sample weights)."""
 import numpy as np
 
 from .base import Classifier, register
@@ -28,13 +28,15 @@ def _impurity(counts, criterion):
     if criterion == "entropy":
         with np.errstate(divide="ignore", invalid="ignore"):
             return -(np.where(p > 0, p * np.log2(p), 0)).sum(-1)
+    if criterion == "error":
+        return 1.0 - p.max(-1)
     return 1.0 - (p * p).sum(-1)
 
 
 @register("Decision Tree", {
     "max_depth": ("int", 1, 30, 8),
     "min_samples_leaf": ("int", 1, 200, 5),
-    "criterion": ("choice", ["gini", "entropy"], "gini"),
+    "criterion": ("choice", ["gini", "entropy", "error"], "gini"),
 })
 class DecisionTree(Classifier):
     def __init__(self, max_depth=8, min_samples_leaf=5, criterion="gini", max_features=None, seed=0,

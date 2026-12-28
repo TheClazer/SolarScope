@@ -43,6 +43,7 @@ F = facts()
 E1 = json.loads((ROOT / "results" / "e1_connecticut.json").read_text(encoding="utf-8"))
 E6 = json.loads((ROOT / "results" / "e6_adaptation.json").read_text(encoding="utf-8"))
 RV = F["rvce"]
+SR, SC = (json.loads((ROOT / "results" / f"shape_{n}.json").read_text(encoding="utf-8")) for n in ("rvce", "connecticut"))
 
 
 def pc(x):
@@ -666,7 +667,7 @@ def chapter2(b):
                "**Numerical computing:** NumPy and SciPy (image filters, morphology, connected components). All "
                "machine-learning algorithms are written from scratch on NumPy; no machine-learning library is used.",
                "**Imaging:** Pillow for image input/output and area-averaging resampling.",
-               "**Desktop application:** PySide6 (Qt for Python) for the user interface and pyqtgraph for live charts.",
+               "**Desktop application:** a Svelte and TypeScript interface with MapLibre maps, shown in a PySide6 (Qt for Python) window.",
                "**Figures and documents:** Matplotlib for figures, python-docx for reports, PyInstaller for the Windows executable."])
     b.h2("2.2 System Architecture")
     b.para("The system is organised in four layers. The data layer loads each dataset into a common scene format "
@@ -696,12 +697,14 @@ def chapter2(b):
                "**AdaBoost (SAMME):** shallow trees trained in sequence, each focusing on the previous mistakes [13].",
                "**k-nearest neighbours:** an instance-based baseline that compares a pixel with stored examples.",
                "**Gaussian naive Bayes and logistic regression:** probabilistic and linear baselines.",
-               "**K-means:** unsupervised segmentation to test whether colour regions alone isolate panels.",
+               "**K-means and bisecting K-means:** colour regions for the object fill, and a test of whether clusters alone isolate panels.",
+               "**Second random forest:** accepts or rejects each detected blob by its shape and surroundings.",
+               "**Hill climbing, random restarts and simulated annealing:** search for the best vote threshold in the Lab.",
                "**Data structures:** images and feature maps are NumPy arrays (height × width × 20); trees are stored "
                "as linked node objects with feature, threshold and class counts; installations are connected "
                "components labelled with SciPy."])
     b.h2("2.5 Flow Chart and its Description")
-    b.figure(FIG / "el_flowchart.png", "Flow chart of SolarScope", "Processing of one image, from loading to the user's corrections.", 5.3)
+    b.figure(FIG / "el_flowchart.png", "Flow chart of SolarScope", "Processing of one image. The shape check and completion (steps 8 and 9) run just before the installations are grouped.", 5.3)
     b.numbered(["**Load:** a satellite image is loaded at its native GSD.",
                 "**Resample:** the image is area-averaged to the chosen sensor sharpness (0.30 m to 1.20 m).",
                 "**Features:** the twenty ground-scale features are computed for every pixel.",
@@ -709,6 +712,8 @@ def chapter2(b):
                 "**Probability map:** the classifier gives a panel probability for every pixel.",
                 "**Clean-up:** the map is thresholded, cleaned with morphological opening and closing, and blobs under 2 m² are removed.",
                 "**Object fill (region-specific):** for regions where arrays fill whole roofs, detections grow to the whole uniform region.",
+                "**Shape check:** a second random forest rejects blobs that do not look like an array.",
+                "**Completion:** weaker blobs beside an accepted one are kept, and each array fills its rectangle.",
                 "**Installations:** panels closer than 3 m are grouped into one installation; area and capacity are computed.",
                 "**Result and correction:** the result is shown and scored if labels exist; the user can mark mistakes and retrain."])
 
@@ -727,7 +732,7 @@ def chapter3(b):
         ["Modesto, USA", "Bradbury et al., Duke University [1]", "Aerial, 0.30 m", "Panel polygons", "CC0", "45 / 11 / 24"],
         ["China (PV08)", "Jiang et al., Zenodo 5171712 [2]", "Gaofen-2 / Beijing-2 satellite, 0.80 m", "Pixel masks", "CC BY 4.0", "414 / 103 / 246"],
         ["Germany", "Clark and Pacifici, Maxar [3]", "WorldView-3 satellite, 0.31 m", "Bounding boxes", "Labels CC BY 4.0, imagery CC BY-NC 4.0", "176 / 44 / 156"],
-        ["Bengaluru (case study)", "Esri World Imagery, zoom 19", "Satellite basemap, about 0.29 m", "Panel outlines drawn by the authors", "Esri terms (non-commercial, attribution)",
+        ["Bengaluru (case study)", "Esri World Imagery, zoom 19", "Satellite basemap, about 0.29 m", "AI-drafted panel outlines, to be checked by the authors", "Esri terms (non-commercial, attribution)",
          f"{RV['n_train_chips']} / {RV['n_val_chips']} / 1 (RVCE campus)"],
     ], widths=[1.05, 1.35, 1.15, 0.95, 1.05, 0.95], size_half_pts=18)
     b.bullets(["**Connecticut:** 87 tiles of aerial orthoimagery; the official tile assignment decides the test tiles.",
@@ -752,7 +757,7 @@ def chapter3(b):
                 "4.8 m and 12 m, converted to pixels for each GSD.",
                 "**Training sample:** from each training tile up to 2,500 panel pixels and eight times as many background "
                 "pixels are sampled. 60% of the background pixels are hard negatives: the darkest 15% and the bluest 15% "
-                "(roads, shadows, dark roofs, water). Hard negatives are not used for Bengaluru, whose hand-drawn labels "
+                "(roads, shadows, dark roofs, water). Hard negatives are not used for Bengaluru, whose AI-drafted labels "
                 "may miss some panels.",
                 f"**Size cap:** the Connecticut training set has {E1['n_train_pixels']:,} pixels; a random sample of "
                 "200,000 is used for training (class ratio preserved), and k-nearest neighbours stores 8,000 examples.",
@@ -819,6 +824,10 @@ def chapter3(b):
                 "**Object-based fill (Bengaluru detector):** the image is segmented into uniform colour regions "
                 "(K-means on smoothed colour, then connected regions); a region whose mean panel probability reaches "
                 "0.25 is marked panel in full, as long as it is between 2 m² and 4,000 m².",
+                "**Shape check:** a second random forest (80 trees) judges each region by 20 measurements of its size, outline, "
+                "contrast, rows and neighbours. It is trained on regions proposed by forests that had not seen the image.",
+                "**Array completion:** a weaker region within 6 m of an accepted one is kept if colour and direction agree; "
+                "each array then grows to matching pixels inside its smallest enclosing rectangle.",
                 "**Grouping into installations:** panel regions closer than 3 m are merged into one installation, so "
                 "the rows of a solar farm count as one installation.",
                 "**Area and capacity:** area is the panel pixel count times the pixel area; capacity is estimated at "
@@ -831,7 +840,8 @@ def chapter3(b):
                "K-means and evaluation metrics, all in NumPy.",
                "**solarscope/experiments.py:** training, validation and testing for experiments E1 to E6.",
                "**solarscope/detect.py:** probability maps, post-processing, installation grouping and installation-level metrics.",
-               "**solarscope/engine.py and solarscope/ui/:** detector cache, explanations, corrections and the PySide6 application.",
+               "**solarscope/shape.py and scan.py:** shape check, array completion and one full scan.",
+               "**solarscope/engine.py, server.py and web/:** detector cache, local server and the interface.",
                "**Build:** run.bat starts the application; build_exe.bat packages it as a Windows executable with PyInstaller."])
     b.h2("3.8 Coding Best Practices")
     b.bullets(["**Modularity:** every classifier implements the same fit / predict_proba interface, so experiments and "
@@ -894,8 +904,17 @@ def chapter4(b):
            f"{round(blr['obj_recall'] * RV['n_true'])} of them. It still produces many false alarms (only "
            f"{pc(blr['obj_precision'])} of its detections are real panels), mostly on vehicles in a bus depot and car "
            "parks. This is a small test, so the result shows a clear trend rather than a precise accuracy.")
+    rows = [[n, pc(v["found"]), pc(v["correct"]), f"{v['installation_f1']:.2f}", f"{v['pixel_f1']:.2f}"]
+            for place, s in (("RVCE", SR), ("Connecticut", SC))
+            for n, v in ((f"{place}: pixel forest", s["test_one_stage"]), (f"{place}: with shape check", s["test_two_stage"]),
+                         (f"{place}: with completion", s["test_whole"]))]
+    b.table("Effect of the shape check and array completion", ["Detector", "Installations found", "Detections correct", "Installation F1", "Pixel F1"],
+            rows, widths=[2.0, 1.0, 1.0, 1.0, 0.8])
+    b.para("The shape check makes detections far more often correct on the campus, at the cost of missing more installations. "
+           "In Connecticut, where false alarms were fewer, it slightly lowers installation F1. Completion improves the outlines "
+           "in both places. The campus is a single image that was also inspected during development.")
     rimg = FIG / "rvce_overlay.jpg" if (FIG / "rvce_overlay.jpg").exists() else FIG / "fig_rvce.png"
-    b.figure(rimg, "Detections on the RVCE campus", "Amber: detected panels. Green: panel outlines drawn by the authors. Imagery: Esri, Maxar, Earthstar Geographics.", 6.0)
+    b.figure(rimg, "Detections on the RVCE campus", "Pixel forest with object fill, before the shape check. Amber: detected panels. Green: AI-drafted panel outlines. Imagery: Esri, Maxar, Earthstar Geographics.", 6.0)
     b.h2("4.5 Unsupervised Segmentation and User Corrections")
     c, v = F["clicks"], F["clicks_f1"]
     b.para(f"K-means without labels does not isolate panels: the best single cluster reaches only F1 "
@@ -919,10 +938,10 @@ def chapter4(b):
                "More labelled Indian areas would reduce false alarms on vehicles and dark roofs.",
                "Imagery of the same place from several real satellites would test the resolution findings without simulation."])
     b.h2("4.8 GUI Images")
-    for f_, t_, c_ in (("overview.png", "Overview screen", "The project in one page: what SolarScope does and what was found."),
-                       ("detect.png", "Live detection screen", "Choose a place, satellite sharpness and classifier; results and explanations on the right."),
-                       ("resolution.png", "Resolution study screen", "Detection with a retrained detector (left) and a reused 0.30 m detector (right)."),
-                       ("lab.png", "Lab screen", "All experiments and figures with one-line takeaways.")):
+    for f_, t_, c_ in (("map.png", "Map screen", "RVCE campus after a scan. Imagery: Esri, Maxar, Earthstar Geographics."),
+                       ("lab_tree.png", "Lab screen", "A model trained live on real pixels."),
+                       ("search.png", "Local search in the Lab", "Search for the vote threshold that gives the best F1."),
+                       ("results.png", "Results screen", "One forest compared with the full detector.")):
         if (SHOT / f_).exists():
             b.figure(SHOT / f_, t_, c_, 6.2)
 
@@ -940,8 +959,9 @@ def chapter5(b):
                "important evidence.",
                "Showed that detectors do not transfer between countries, and that a detector trained on Bengaluru imagery "
                "works on the RVCE campus where foreign detectors fail.",
-               "Delivered SolarScope, a desktop application that detects, counts, estimates capacity, explains each decision "
-               "and learns from corrections."])
+               "Added a second random forest that judges shapes, and a step that completes partly detected arrays.",
+               "Delivered SolarScope, a desktop application that detects and measures arrays, estimates capacity and explains "
+               "each decision."])
     b.h2("5.2 Real-World Applicability")
     b.para("Distribution companies and city planners can use this approach to estimate rooftop solar capacity from "
            "satellite imagery, choosing the cheapest resolution that still meets their needs. The resolution study "
@@ -951,7 +971,7 @@ def chapter5(b):
     b.para("The novelty of the work lies in measuring installation-level detection across satellite resolutions with "
            "interpretable, ground-scale features, and in testing transfer to Indian rooftops on the authors' own campus. "
            "Future work:")
-    b.numbered(["**Deep learning comparison:** train a U-Net on the same benchmark and compare it with the classical models.",
+    b.numbered(["**Deep learning comparison:** train a convolutional network on the same benchmark and compare it with the classical models.",
                 "**More Indian data:** label more areas of Bengaluru and other Indian cities to reduce false alarms.",
                 "**Real multi-sensor imagery:** compare imagery of the same places from several satellites instead of simulated resampling.",
                 "**Capacity validation:** compare estimated capacity with utility records where available."])

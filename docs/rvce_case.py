@@ -11,7 +11,7 @@ if __name__ == "__main__":
     img, msk = sc.resampled(0.30)
     out = {"scene": "RVCE campus, Bengaluru", "gsd_m": 0.30, "native_zoom_gsd_m": sc.gsd,
            "imagery": "Esri World Imagery (zoom 19), sensor and date not stated by the provider",
-           "labels": "panel outlines drawn by the authors",
+           "labels": "AI-drafted panel outlines, to be checked by the authors",
            "train_areas": ["Peenya Industrial Area", "Electronic City Phase 1", "Whitefield EPIP"], "detectors": {}}
     for name, src in (("Trained in Connecticut, USA", "connecticut"), ("Trained in Germany (WorldView-3)", "clark"),
                       ("Trained in Bengaluru + object fill", "rvce")):
@@ -45,7 +45,7 @@ if __name__ == "__main__":
     out["n_train_areas_chips_with_panels"] = sum(bool(s.load()[1].any()) for s in fit + val)
     print("object fill", out["object_fill"], "chips", len(fit), len(val), flush=True)
     (Path(__file__).resolve().parent.parent / "results" / "rvce_case.json").write_text(json.dumps(out, indent=1))
-    # figure image: Bengaluru detections (amber) and team outlines (green), main campus area
+    # figure image: Bengaluru detections (amber) and AI-drafted outlines (green), main campus area
     import numpy as np
     from PIL import Image
     from scipy import ndimage as ndi

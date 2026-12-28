@@ -217,7 +217,7 @@ def fig_rvce():
     fig, ax = plt.subplots(1, 2, figsize=(10, 3.9), gridspec_kw={"width_ratios": [1.35, 1]}, layout="constrained")
     ax[0].imshow(Image.open(img))
     ax[0].set_axis_off()
-    ax[0].set_title("RVCE campus: detections (amber), team outlines (green)")
+    ax[0].set_title("RVCE campus: detections (amber), AI-drafted outlines (green)")
     names = {"Trained in Connecticut, USA": "Trained in USA\n(Connecticut)",
              "Trained in Germany (WorldView-3)": "Trained in Germany\n(WorldView-3)",
              "Trained in Bengaluru + object fill": "Trained in Bengaluru\n(+ object fill)"}

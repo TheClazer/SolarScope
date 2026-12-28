@@ -27,7 +27,7 @@ SECTIONS = [
      "Elbow and silhouette to choose k, and how well the best single cluster matches the real panels."),
     ("fig_rvce", "Does it work on our campus?", "Bengaluru case study",
      "Detectors trained in the USA, in Germany and on three other Bengaluru areas, tested on the RVCE campus "
-     "(never used for training). Outlines drawn by the team; imagery: Esri, Maxar, Earthstar Geographics, GIS User Community."),
+     "(never used for training). Outlines AI-drafted, to be checked by the team; imagery: Esri, Maxar, Earthstar Geographics, GIS User Community."),
     ("fig_adaptation", "Fixing it with a few clicks", "Human in the loop",
      "Correction clicks from a new city added to a foreign detector: do a few clicks repair it?"),
 ]

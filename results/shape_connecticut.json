@@ -1,0 +1,71 @@
+{
+ "source": "connecticut",
+ "folds": 3,
+ "proposal_threshold": 0.5,
+ "cut": 0.55,
+ "training_blobs": 1712,
+ "training_blobs_real": 328,
+ "validation": {
+  "pixel_f1": 0.7654593543028263,
+  "found": 0.48,
+  "correct": 0.85,
+  "installation_f1": 0.613533834586466,
+  "n_true": 75,
+  "n_pred": 40
+ },
+ "test_images": 30,
+ "test_one_stage": {
+  "pixel_f1": 0.4633154009262392,
+  "found": 0.7084548104956269,
+  "correct": 0.6211340206185567,
+  "installation_f1": 0.661927017694564,
+  "n_true": 343,
+  "n_pred": 776
+ },
+ "test_two_stage": {
+  "pixel_f1": 0.42717201932875315,
+  "found": 0.4897959183673469,
+  "correct": 0.8805970149253731,
+  "installation_f1": 0.6294732162702823,
+  "n_true": 343,
+  "n_pred": 201
+ },
+ "importance": {
+  "Average pixel vote": 0.1695,
+  "Share of sure pixels": 0.1498,
+  "Strongest pixel vote": 0.1015,
+  "Area": 0.0761,
+  "Short side": 0.0545,
+  "Long side": 0.0533,
+  "Brightness": 0.0448,
+  "Tidy rows": 0.0385,
+  "Darker than surroundings": 0.038,
+  "Edge contrast": 0.0379,
+  "Bluer than surroundings": 0.0325,
+  "Blueness": 0.032,
+  "Ragged outline": 0.0293,
+  "Evenness": 0.0276,
+  "Length to width": 0.027,
+  "Greenery nearby": 0.0261,
+  "Neighbours": 0.0248,
+  "Fills its rectangle": 0.0204,
+  "Neighbours in line": 0.0153,
+  "Solid (no holes)": 0.0008
+ },
+ "validation_whole": {
+  "pixel_f1": 0.7634186846358093,
+  "found": 0.5866666666666667,
+  "correct": 0.8541666666666666,
+  "installation_f1": 0.6955851166377481,
+  "n_true": 75,
+  "n_pred": 48
+ },
+ "test_whole": {
+  "pixel_f1": 0.5958619768547253,
+  "found": 0.5043731778425656,
+  "correct": 0.873015873015873,
+  "installation_f1": 0.6393629888455852,
+  "n_true": 343,
+  "n_pred": 189
+ }
+}

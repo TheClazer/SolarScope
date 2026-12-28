@@ -1,0 +1,71 @@
+{
+ "source": "rvce",
+ "folds": 3,
+ "proposal_threshold": 0.3,
+ "cut": 0.3,
+ "training_blobs": 1206,
+ "training_blobs_real": 70,
+ "validation": {
+  "pixel_f1": 0.6114347399029437,
+  "found": 0.6,
+  "correct": 0.6470588235294118,
+  "installation_f1": 0.6226415094339622,
+  "n_true": 20,
+  "n_pred": 17
+ },
+ "test_images": 1,
+ "test_one_stage": {
+  "pixel_f1": 0.4155759425061228,
+  "found": 0.7058823529411765,
+  "correct": 0.1152073732718894,
+  "installation_f1": 0.19808517662594918,
+  "n_true": 17,
+  "n_pred": 217
+ },
+ "test_two_stage": {
+  "pixel_f1": 0.4974846028065338,
+  "found": 0.47058823529411764,
+  "correct": 0.5714285714285714,
+  "installation_f1": 0.5161290322580646,
+  "n_true": 17,
+  "n_pred": 14
+ },
+ "validation_whole": {
+  "pixel_f1": 0.6457000156079288,
+  "found": 0.65,
+  "correct": 0.631578947368421,
+  "installation_f1": 0.6406570841889117,
+  "n_true": 20,
+  "n_pred": 19
+ },
+ "test_whole": {
+  "pixel_f1": 0.5392695275815605,
+  "found": 0.47058823529411764,
+  "correct": 0.6,
+  "installation_f1": 0.5274725274725275,
+  "n_true": 17,
+  "n_pred": 15
+ },
+ "importance": {
+  "Area": 0.0968,
+  "Darker than surroundings": 0.0897,
+  "Short side": 0.0846,
+  "Long side": 0.072,
+  "Blueness": 0.0637,
+  "Brightness": 0.0604,
+  "Evenness": 0.0489,
+  "Ragged outline": 0.0484,
+  "Greenery nearby": 0.0474,
+  "Strongest pixel vote": 0.0466,
+  "Tidy rows": 0.046,
+  "Neighbours": 0.0458,
+  "Length to width": 0.0431,
+  "Bluer than surroundings": 0.0408,
+  "Fills its rectangle": 0.0403,
+  "Average pixel vote": 0.0371,
+  "Edge contrast": 0.037,
+  "Solid (no holes)": 0.0268,
+  "Neighbours in line": 0.015,
+  "Share of sure pixels": 0.0095
+ }
+}

@@ -74,3 +74,55 @@ class PCA:
 
     def inverse(self, Z):
         return np.asarray(Z, float) @ self.components + self.mu
+
+
+class BisectingKMeans(KMeans):
+    """Start with one cluster and keep splitting the one with the largest SSE in two (ordinary 2-means)."""
+
+    def __init__(self, k=4, trials=4, seed=0):
+        super().__init__(k, seed=seed)
+        self.trials = trials
+
+    def fit(self, X):
+        X = np.asarray(X, float)
+        lab, C = np.zeros(len(X), int), X.mean(0)[None]
+        sse = lambda: np.array([((X[lab == j] - C[j]) ** 2).sum() for j in range(len(C))])
+        self.history = [(C.copy(), lab.copy(), float(sse().sum()))]
+        while len(C) < self.k:
+            j = int(sse().argmax())
+            idx = np.flatnonzero(lab == j)
+            if len(idx) < 2:
+                break
+            two = min((KMeans(2, seed=self.seed + t).fit(X[idx]) for t in range(self.trials)), key=lambda m: m.inertia_)
+            lab[idx[two.labels_ == 1]] = len(C)
+            C = np.vstack([C, two.centroids[1]])
+            C[j] = two.centroids[0]
+            self.history.append((C.copy(), lab.copy(), float(sse().sum())))
+        self.centroids, self.labels_, self.inertia_ = C, lab, self.history[-1][2]
+        return self
+
+
+def validity(X, labels):
+    """Unsupervised measures: cohesion (SSE inside clusters) and separation (SSB between them). They add up to TSS."""
+    X, mu = np.asarray(X, float), np.mean(X, 0)
+    sse = ssb = 0.0
+    for j in np.unique(labels):
+        G = X[labels == j]
+        c = G.mean(0)
+        sse += ((G - c) ** 2).sum()
+        ssb += len(G) * ((c - mu) ** 2).sum()
+    return {"cohesion": float(sse), "separation": float(ssb)}
+
+
+def supervised_validity(labels, truth, k):
+    """Supervised measures against known classes, per cluster: precision, recall, F1, entropy, and overall purity."""
+    rows, n = [], len(labels)
+    for j in range(k):
+        m = labels == j
+        size, pos = int(m.sum()), int((m & truth).sum())
+        p, r = pos / max(size, 1), pos / max(int(truth.sum()), 1)
+        q = np.array([p, 1 - p])
+        rows.append({"cluster": j, "share": size / n, "precision": p, "recall": r,
+                     "f1": 2 * p * r / (p + r) if p + r else 0.0,
+                     "entropy": float(-(q[q > 0] * np.log2(q[q > 0])).sum()), "purity": max(p, 1 - p)})
+    return rows

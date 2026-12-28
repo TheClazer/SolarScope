@@ -215,11 +215,14 @@ DATASETS = {"connecticut": connecticut, "bradbury": bradbury, "jiang_pv08": jian
 def _mask_from_labels(size, path):
     import json
     from PIL import ImageDraw
-    L = json.load(open(path))
+    from .labels import training_file
+    L = json.loads(Path(training_file(path)).read_text(encoding="utf-8"))
     m = Image.new("L", size, 0)
     d = ImageDraw.Draw(m)
     for p in L.get("polygons", []):
         d.polygon([tuple(x) for x in p], fill=1)
+    for s in L.get("shapes", []):                       # outlines checked by a person (labels.py)
+        d.polygon([tuple(x) for x in s["points"]], fill=1)
     for b in L.get("boxes", []):
         d.rectangle(b, fill=1)
     return np.array(m).astype(bool)
@@ -233,8 +236,8 @@ def _load_bengaluru(sc):
 
 
 def bengaluru(chip=400, pv01=False):
-    """Esri World Imagery (zoom 19, ~0.29 m, Maxar-class satellite) of Bengaluru, with panel outlines drawn by the
-    project team. Peenya Industrial Area chips train the detector; the RVCE campus is never trained on
+    """Esri World Imagery (zoom 19, ~0.29 m, Maxar-class satellite) of Bengaluru, with AI-drafted panel outlines that
+    the project team checks in the Labels screen (labels.py). Peenya Industrial Area chips train the detector; the RVCE campus is never trained on
     and is the test scene. Demo only: kept out of DATASETS, so the paper's experiments ignore it."""
     import json
     d = ROOT / "rvce"

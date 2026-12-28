@@ -7,7 +7,7 @@ if not exist .venv (
 )
 .venv\Scripts\python -m pip install -q pyinstaller
 .venv\Scripts\pyinstaller --noconfirm --windowed --name SolarScope ^
-    --collect-submodules solarscope --exclude-module tkinter ^
+    --collect-submodules solarscope --exclude-module tkinter --hidden-import PySide6.QtWebEngineWidgets ^
     run.py
 if exist build rmdir /s /q build
 if exist SolarScope.spec del SolarScope.spec

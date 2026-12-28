@@ -163,7 +163,7 @@ class DetectPage(QtWidgets.QWidget):
         tb.addWidget(self._nowrap("Show"))
         self.views = {}
         for key, txt, tip, on in (("panels", "Detections", "Amber: where SolarScope found panels", True),
-                                  ("truth", "Labels", "Green outline: panels drawn by people", True),
+                                  ("truth", "Labels", "Green outline: labelled panels (AI-drafted for Bengaluru)", True),
                                   ("heat", "Confidence", "How sure the model is, pixel by pixel", False),
                                   ("segments", "Regions", "K-means: unsupervised grouping of the image into regions",
                                    False)):
@@ -207,7 +207,7 @@ class DetectPage(QtWidgets.QWidget):
         foot.addWidget(self._nowrap("found by SolarScope"))
         foot.addSpacing(10)
         foot.addWidget(swatch(theme.TRUTH, outline_only=True))
-        foot.addWidget(self._nowrap("drawn by people"))
+        foot.addWidget(self._nowrap("labelled panels"))
         foot.addSpacing(10)
         foot.addWidget(self._nowrap("Scroll to zoom, drag to move."))
         foot.addStretch(1)
@@ -507,7 +507,7 @@ class DetectPage(QtWidgets.QWidget):
             seen = "a test image never used for training" if self.scene.split == "test" else "a training image"
             self.truth_lbl.setText(self.truth_lbl.text() + f"<br><span style='font-size:8pt;color:{theme.FAINT}'>Trained on "
                                    f"Peenya, Electronic City and Whitefield (Bengaluru) with object-based fill; this is "
-                                   f"{seen}. Outlines drawn by the project team. "
+                                   f"{seen}. Outlines AI-drafted, to be checked by the project team. "
                                    f"{self.scene.meta['attribution']}.</span>")
         if self.source() == "clark" and not self.custom:
             self.truth_lbl.setText(self.truth_lbl.text() + f"<br><span style='font-size:8pt;color:{theme.FAINT}'>Labels "
