@@ -5,10 +5,20 @@
 __pycache__/
 *.pyc
 *.log
-data/raw/
+data/raw/*
+!data/raw/connecticut/
+data/raw/connecticut/*.zip
+!data/raw/rvce/
+data/raw/rvce/**/*.png
 models/
 cache/
 results/*.pkl
 ~$*
 docs/demo/_frames/
 web/node_modules/
+# demo film working files
+docs/demo/film/*
+!docs/demo/film/*.py
+!docs/demo/film/*.js
+!docs/demo/film/*.html
+!docs/demo/film/README.md

@@ -8,7 +8,9 @@ Aiman Suhana (1RV25CY400). Guide: Prof. Mekhala Vinod Purohit.
 SolarScope finds solar panels in a satellite photo, outlines each array, and estimates its area, power and direction.
 The machine learning is written from scratch in NumPy, and the app shows how each decision was made.
 
-New to the project? Read the three-page [team briefing](docs/SolarScope_Team_Briefing.pdf).
+[![A frame from the demo video: every pixel rises by its votes](docs/demo/preview.gif)](docs/demo/SolarScope_Demo.mp4)
+
+**[Watch the demo video](docs/demo/SolarScope_Demo.mp4)** (1 min 46 s, with sound). New to the project? Read the three-page [team briefing](docs/SolarScope_Team_Briefing.pdf).
 
 ![RVCE campus after a scan](docs/screenshots/map.png)
 *RVCE campus after a scan. Amber shapes are detected arrays. Imagery: Esri, Maxar, Earthstar Geographics, and the GIS
@@ -43,8 +45,8 @@ User Community.*
 run.bat                     (or: python run.py)
 ```
 
-The trained models, the training photos and the saved satellite photos are **not in this repository**. A fresh clone
-needs the `models/` and `cache/` folders from a team member's copy, or the data below to train again. `python run.py
+The trained models and the Bengaluru satellite photos are **not in this repository**. A fresh clone needs the `models/`
+and `cache/` folders from a team member's copy. `python run.py
 --classic` opens the older interface.
 
 | Path | What |
@@ -84,7 +86,12 @@ some real panels.
 | E6 · corrections | 200 correction clicks do not repair a foreign detector; local training data is needed |
 | Bengaluru | Detectors trained in the USA and Germany find none of the RVCE arrays, so the app uses one trained on three other Bengaluru areas |
 
-## Data (not in the repository; ~4 GB)
+## Data
+
+![Dataset samples](data/samples.jpg)
+
+The repository holds the full Connecticut set (87 photos) and samples of the other three. [data/README.md](data/README.md) lists what is
+included, with licences and credits. The full downloads are about 6 GB.
 
 | Dataset | GSD | Licence | Where |
 |---|---|---|---|

@@ -1,0 +1,13 @@
+{
+ "name": "RVCE campus",
+ "gsd": 0.291,
+ "bbox": [
+  12.92,
+  12.9262,
+  77.4968,
+  77.5045
+ ],
+ "zoom": 19,
+ "source": "Esri World Imagery",
+ "attribution": "Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+}

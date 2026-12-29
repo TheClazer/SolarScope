@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf8><style>
+@font-face{font-family:IS;src:url(font.woff2);font-weight:400 700}
+*{box-sizing:border-box;margin:0}html,body{width:1920px;height:1080px;overflow:hidden;background:#f2f5f7;font-family:IS;color:#0f2233;font-variant-numeric:tabular-nums}
+canvas,.l{position:absolute;left:0;top:0}#txt{position:absolute;inset:0}
+.c{position:absolute;left:110px;width:700px;opacity:0}
+.h{font-size:78px;font-weight:600;letter-spacing:-.04em;line-height:1.04}.s{font-size:31px;line-height:1.36;color:#45596b;margin-top:26px;font-weight:450;letter-spacing:-.01em}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding:.06em .04em .16em 0;margin:-.06em 0 -.16em}.w>i{display:inline-block;font-style:normal;white-space:pre}
+#win{position:absolute;width:1440px;height:810px;transform-origin:0 0;border-radius:14px;overflow:hidden;box-shadow:0 2px 6px #0f223318,0 40px 90px -30px #0f223355;opacity:0;background:#f2f5f7}
+#win canvas{width:1440px;height:810px}
+#side{position:absolute;left:0;top:0;width:800px;height:1080px;background:#f2f5f7;transform:translateX(-900px);box-shadow:0 0 50px #0f223326}
+#cred{padding:3px 9px;border-radius:6px;background:#f2f5f7cc;position:absolute;right:18px;bottom:14px;font-size:16px;color:#5c6f80}
+</style><canvas id=gl width=1920 height=1080></canvas><div id=side></div><div id=win><canvas id=app width=1920 height=1080></canvas></div><canvas id=ov width=1920 height=1080></canvas><div id=txt></div><div id=cred>Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community</div>
+<script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script><script type=module src=film.js></script>
