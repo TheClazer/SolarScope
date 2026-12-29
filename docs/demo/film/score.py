@@ -34,8 +34,7 @@ for b in range(nb+1):
             for q in range(8): put(t0+q*B/2+B/4,hp(rng.normal(size=int(.03*SR))*np.exp(-np.arange(int(.03*SR))/SR*130),7000),.018,.3,.1)
 P=[62,64,66,69,71,74,76,78,81,83,86,88,90,93]
 D=json.load(open('data/scan.json'))
-for i in range(4): put(.95+i,tick(1500),.10,0,.3)
-put(4.95,pluck(74,1.6),.2); whoosh(6.3,2.4,.09)
+whoosh(6.3,2.4,.09)
 for i in range(9): put(7.65+i*.09,pluck(P[i],1),.07,-.3+i*.07)
 whoosh(11.5,3.1,.12); put(14.6,pluck(81,1),.14); whoosh(17.5,2.6,.10)
 S=[50,52,54,57,59,62,64,66,69,71,74,76,78,81,83,86,88,90,93,95]
@@ -72,5 +71,6 @@ for i in range(9): put(100.35+i*.1,pluck(P[i],1.4),.08,-.3+i*.07)
 k=int(2.4*SR); t=np.arange(k)/SR; ir=rng.normal(size=(k,2))*np.exp(-t*2.6)[:,None]; ir=lp(hp(ir,250),5200); ir/=np.sqrt((ir**2).sum(0))
 rev=np.c_[fftconvolve(wet[:,0],ir[:,0])[:n],fftconvolve(wet[:,1],ir[:,1])[:n]]
 mix=dry+bed+rev*.55; mix=hp(mix,28); mix=np.tanh(mix/np.abs(mix).max()*1.25)*.95; e=np.ones(n); e[-int(2.2*SR):]=np.linspace(1,0,int(2.2*SR))**1.5; e[:2400]=np.linspace(0,1,2400); mix*=e[:,None]
+mix=mix[int(6.2*SR):]; mix[:int(.4*SR)]*=np.linspace(0,1,int(.4*SR))[:,None]                    # the film starts at 6.2 s
 w=wave.open('score.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix*32000).astype('<i2').tobytes()); w.close()
-print('rms per 10 s',[round(20*np.log10(np.sqrt((mix[i*SR:(i+10)*SR]**2).mean())+1e-9),1) for i in range(0,DUR,10)],'peak',np.abs(mix).max().round(2))
+print('rms per 10 s',[round(20*np.log10(np.sqrt((mix[i*SR:(i+10)*SR]**2).mean())+1e-9),1) for i in range(0,DUR-10,10)],'peak',np.abs(mix).max().round(2))

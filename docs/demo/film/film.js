@@ -98,7 +98,6 @@ function trees(t){const e=t-28;if(e<0||t>38.8)return;const zo=io(ramp(e,6.5,7.6)
 function mixv(v,l){const c=v<.5?[CELL,'#b9b08f',v*2]:['#b9b08f',SUN,(v-.5)*2];const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),p=h(c[0]),q=h(c[1]),b=h('#c9d4dc');return`rgb(${p.map((x,i)=>Math.round(lerp(b[i],lerp(x,q[i],c[2]),l)))})`}
 // ------------------------------------------------------------ words
 const C=[
-[.35,4.9,300,'Spot the solar panels.','You have four seconds.'],[5.05,6.7,300,'Tricky, from up here.'],
 [8,11.5,470,['SolarScope',138],'Automated detection of solar panel installations using high-resolution satellite images'],
 [13.4,17.3,330,'A photo is only squares of colour.','Each square here covers 30 cm of ground.'],
 [18.6,27.1,270,'So we measure each one 20 ways.','Colour, texture, lines, and what surrounds it.',560],
@@ -131,8 +130,6 @@ async function app(t){const w=$('win');if(t<69.4||t>87.7){w.style.opacity=0;retu
 const mapImg=await img('app_map.png');const AR=[210.6,76,638.6]
 // ------------------------------------------------------------ frame
 function overlay(t){X.clearRect(0,0,W,H)
- // sun timer
- if(t<5.6){const k=ramp(t,.9,4.9),q=1-io(ramp(t,5.05,5.5)),a=out(ramp(t,.3,.9))*q,A=u=>{const g=Math.PI*(1-u);return[370+Math.cos(g)*260,800-Math.sin(g)*150]};const P=[];for(let i=0;i<=60;i++)P.push(A(i/60));X.globalAlpha=a;line(P,4,'#d3dde4');line(part(P,Math.max(.001,k)),4,SUN);line([[80,800],[660,800]],4,INK);X.save();X.beginPath();X.rect(0,0,900,798);X.clip();dot(...A(k),36,SUN);X.restore();X.globalAlpha=1}
  if(t>7.6&&t<11.6){X.globalAlpha=1-ramp(t,11.1,11.5);logo(114,330,112,ramp(t,7.6,9));X.globalAlpha=1}
  if(t>100.3)logo(114,290,112,ramp(t,100.3,101.7))
  // chosen pixel
@@ -151,6 +148,7 @@ function overlay(t){X.clearRect(0,0,W,H)
  // missed panels
  if(t>94&&t<99){D.rejected.filter(r=>{const p=r.rings[0][0];const Q=[[575,122],[650,195],[505,330],[450,275]];return Q.every((a,i)=>{const b=Q[(i+1)%4];return(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>0})}).forEach((r,i)=>{const k=ic(ramp(t,94.4+i*.05,95.1+i*.05));X.globalAlpha=1-ramp(t,98.2,98.7);r.rings.forEach(q=>k>0&&line(part(q.map(p=>pr(w3(...p,.005))),k),4.5,'#ff5a38'))});X.globalAlpha=1}}
 const YT=[88.3,89.8,90.35,90.65,90.95,91.25,91.55,91.85];function YR(t){let i=0;while(i<7&&t>=YT[i+1])i++;return{i,k:ic(ramp(t,YT[i],YT[i]+(i<2?.5:.26)))}}
+window.START=6.2 // the film begins here
 window.DUR=106
 window.seek=async t=>{camera(t);const u=U
  u.uWave.value=t<38.4?-9:lerp(0,15,Math.pow(ramp(t,38.9,43),1.35));u.uBump.value=ramp(t,38.6,39.2)*(1-ramp(t,42.4,43.2))

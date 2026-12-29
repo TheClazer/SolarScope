@@ -10,7 +10,7 @@ The machine learning is written from scratch in NumPy, and the app shows how eac
 
 [![A frame from the demo video: every pixel rises by its votes](docs/demo/preview.gif)](docs/demo/SolarScope_Demo.mp4)
 
-**[Watch the demo video](docs/demo/SolarScope_Demo.mp4)** (1 min 46 s, with sound). New to the project? Read the three-page [team briefing](docs/SolarScope_Team_Briefing.pdf).
+**[Watch the demo video](docs/demo/SolarScope_Demo.mp4)** (1 min 40 s, with sound). New to the project? Read the three-page [team briefing](docs/SolarScope_Team_Briefing.pdf).
 
 ![RVCE campus after a scan](docs/screenshots/map.png)
 *RVCE campus after a scan. Amber shapes are detected arrays. Imagery: Esri, Maxar, Earthstar Geographics, and the GIS
