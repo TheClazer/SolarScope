@@ -605,7 +605,7 @@ def chapter1(b):
          "Motivates comparing classical models fairly before moving to deep learning."],
         ["Yu et al., DeepSolar (2018) [8]", "Built a nationwide database of US solar deployments using deep learning on aerial imagery.",
          "Shows the value of large-scale mapping; relies on sharp aerial imagery and a black-box model."],
-        ["Wang et al., SolarMapper (2019) [7]", "Estimated solar array location, size and capacity with deep learning.",
+        ["Malof et al., SolarMapper (2019) [7]", "Estimated solar array location, size and capacity with deep learning.",
          "Source of the Connecticut imagery and labels; motivates per-installation capacity estimates."],
         ["Jiang et al. (2021) [2]", "Published a multi-resolution PV dataset (0.1 m, 0.3 m, 0.8 m) from aerial, UAV and Gaofen-2 satellite imagery.",
          "Source of the real 0.8 m satellite data (PV08) used in this work."],

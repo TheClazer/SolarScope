@@ -328,8 +328,8 @@ REFS = [
     "resolution aerial imagery,” _Applied Energy_, vol. 183, 2016.",
     "J. M. Malof, L. M. Collins and K. Bradbury, “A deep convolutional neural network and a random forest classifier for "
     "solar photovoltaic array detection in aerial imagery,” in _Proc. IEEE ICRERA_, 2016.",
-    "J. Wang, J. Camilo, L. M. Collins, K. Bradbury and J. M. Malof, “SolarMapper: estimating solar array location, size, "
-    "and capacity using deep learning and overhead imagery,” arXiv, 2019.",
+    "J. M. Malof, B. Li, B. Huang, K. Bradbury and A. Streltsov, “Mapping solar array location, size, and capacity using "
+    "deep learning and overhead imagery,” arXiv:1902.10895, 2019.",
     "J. Yu, Z. Wang, A. Majumdar and R. Rajagopal, “DeepSolar: a machine learning framework to efficiently construct a "
     "high-fidelity nationwide database of solar deployments in the United States,” _Joule_, vol. 2, no. 12, 2018.",
     "G. Kasmi et al., “Space-scale exploration of the poor reliability of deep learning models: the case of the remote "
@@ -1125,6 +1125,5 @@ def build_report():
 
 
 if __name__ == "__main__":
-    print(build_paper())
-    print(build_paper_tex())
+    # the IEEE paper is now built by docs/make_paper.py
     print(build_report())

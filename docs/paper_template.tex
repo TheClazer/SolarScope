@@ -1,0 +1,301 @@
+% SolarScope paper, IEEE conference format. SolarScope_IEEE.tex is generated from docs/paper_template.tex by docs/make_paper.py.
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{1F2A3C}\definecolor{pale}{HTML}{EAF0F9}\definecolor{sand}{HTML}{FFF1CC}
+\hyphenation{Solar-Scope Bengaluru}
+\begin{document}
+
+\title{Automated Detection of Solar Panel Installations Using High-Resolution Satellite Images}
+
+% Add an e-mail address or ORCID for each author before submission.
+\author{\IEEEauthorblockN{Rayyan Shaikh, Pooja Nagesh, Aiman Suhana Khan, and Mekhala Vinod Purohit}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering (Cyber Security)} \\
+\textit{RV College of Engineering}\\
+Bengaluru, India}}
+
+\maketitle
+
+\begin{abstract}
+Records of rooftop solar installations are incomplete, and satellite images offer an independent way to find them. We study this task with classical machine learning implemented from scratch, so that each decision can be inspected. Twenty features describe every pixel at fixed ground scales, and seven classifiers are compared on 30 unseen image tiles. Random forest gives the best installation-level F1 score (<<rf_o>>) and bagging the best pixel-level F1 score (<<bg_p>>). Training sets are sampled to limit class imbalance, and thresholds are chosen on separate validation images. Detectors transfer poorly: mean pixel F1 falls from <<w_mean>> within a data source to <<x_mean>> across sources, and detectors trained in the USA and Germany find none of the 17 installations on our campus in Bengaluru, India. A detector trained on other areas of the city finds <<s1f>> of them, but only <<s1c>> of its detections are correct. We therefore add a second random forest that judges the shape of each candidate region, followed by a step that completes partly detected arrays. Precision rises to <<s2c>>, while recall falls to <<s2f>>. Precision also improves at two denser prediction grids, although the size of the gain varies. The campus result comes from one image with AI-drafted labels and is preliminary. The results show that local training data and careful evaluation matter as much as the choice of classifier.
+\end{abstract}
+
+\begin{IEEEkeywords}
+class imbalance, domain shift, image classification, object detection, photovoltaic systems, random forests, remote sensing
+\end{IEEEkeywords}
+
+\section{Introduction}
+Homes, colleges and factories continue to add solar photovoltaic (PV) panels, but there is rarely a complete record of where they are. Grid operators need this information because each installation feeds power into the local network, and planners need it to follow the growth of rooftop solar. Overhead images offer a direct and independent way to build such an inventory~\cite{bradbury,deepsolar}.
+
+Finding panels in these images is a difficult learning problem for three reasons. First, panels are rare. In the test images of our main dataset only about 0.5\% of the pixels belong to a panel, so a classifier that never reports a panel is more than 99\% accurate and has no use. Second, many other surfaces, such as shadows, water tanks, vehicles and dark roofs, look similar from above. Third, roofs, light and sensors differ between places, so a detector that works in one region may fail in another.
+
+Deep networks currently dominate this field~\cite{malofcnn,mapping,deepsolar}. We use classical methods instead, because our aim is to understand how training data, evaluation and error analysis affect the result, and because every vote of a decision tree can be traced to a measured property of the image. All learning algorithms in this work were implemented from scratch in NumPy.
+
+The contributions of this paper are as follows.
+\begin{itemize}
+\item A comparison of seven classical classifiers on the same features, images and evaluation protocol, with pixel-level and installation-level scores.
+\item A two-stage detector in which a second random forest, trained on out-of-fold candidates, judges the shape of each region proposed by the first.
+\item Experiments on the effect of feature groups, region, sensor resolution and small amounts of user correction.
+\item A case study in Bengaluru, India, that shows the failure of foreign detectors, the benefit of local training data and the errors that remain.
+\end{itemize}
+
+\section{Related Work}
+\subsection{Datasets}
+Bradbury \emph{et al.}~\cite{bradbury} published polygons for more than 19,000 PV arrays in aerial images of four Californian cities. Hu \emph{et al.}~\cite{huconn} released 87 labelled image tiles of Connecticut. Jiang \emph{et al.}~\cite{jiang} provide satellite and aerial images at 0.8, 0.3 and 0.1~m per pixel, and Clark and Pacifici~\cite{clark} label panels in 0.31~m WorldView-3 satellite images of Germany. Kasmi \emph{et al.}~\cite{kasmidata} crowdsourced annotations of rooftop arrays in France. For India, Ortiz \emph{et al.}~\cite{ortiz} map utility-scale solar farms. We did not find a public dataset of labelled rooftop arrays in India.
+
+\subsection{Detection Methods}
+Malof \emph{et al.}~\cite{malof} detected arrays in aerial images with hand-designed features and a supervised classifier, and later compared a random forest with a convolutional network~\cite{malofcnn}. Subsequent systems mapped the location, size and capacity of arrays with deep segmentation networks~\cite{mapping} and covered the contiguous United States~\cite{deepsolar}. Kasmi \emph{et al.}~\cite{kasmirel} show that deep detectors of rooftop PV remain sensitive to changes in acquisition conditions. Our second stage follows two established ideas: object-based image analysis, which classifies regions instead of single pixels~\cite{blaschke}, and stacked generalization, which trains a second model on out-of-fold outputs of the first~\cite{wolpert}.
+
+\section{Data}
+Table~\ref{tab:data} lists the image sources. Connecticut is the main testbed. Its tiles were captured at 7.6~cm per pixel and downsampled to 0.30~m by the authors of the dataset~\cite{huconn}. We follow the published split of 57 training and 30 test tiles, and hold out 11 of the training tiles for validation. The other sources are split by image, or by satellite tile for the German data, whose image chips can overlap. No test image is used for training or for the choice of a threshold.
+
+\begin{table}[t]
+\caption{Image Sources}
+\label{tab:data}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}l@{\hspace{6pt}}l@{\hspace{6pt}}c@{\hspace{6pt}}c@{}}
+\hline
+\textbf{Source} & \textbf{Sensor} & \textbf{m/pixel} & \textbf{Train / test} \\ \hline
+Connecticut, USA~\cite{huconn} & Aerial & 0.30 & 57 / 30 tiles \\
+Modesto, USA~\cite{bradbury} & Aerial & 0.30 & 14 / 6 tiles \\
+Germany~\cite{clark} & WorldView-3 & 0.31 & 220 / 156 chips \\
+China~\cite{jiang} & Gaofen-2, Beijing-2 & 0.80 & 517 / 246 tiles \\
+Bengaluru, India & Esri basemap & 0.29 & 86 chips / 1 image \\ \hline
+\end{tabular}
+
+\vspace{3pt}\parbox{0.94\columnwidth}{\footnotesize Training counts include validation images. WorldView-3 images: \copyright~2023 Maxar Technologies, CC BY-NC 4.0.}
+\end{table}
+
+The Bengaluru images come from the Esri World Imagery basemap at zoom level 19. The provider does not state the sensor or date of each image. Three areas (Peenya Industrial Area, Electronic City and Whitefield) supply 69 training chips and 17 validation chips. One image of the RV College of Engineering (RVCE) campus, about 690~m by 835~m, is kept for testing and contains 17 installations. \emph{The panel outlines in all four areas were drafted with an AI tool and have not yet been verified by a person.} All Bengaluru results should be read with this limitation in mind.
+
+\section{Method}
+Fig.~\ref{fig:pipeline} shows the complete detector. A first model classifies pixels and proposes candidate regions. A second model accepts or rejects each region.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize,>={Latex[length=1.8mm]},node distance=4.2mm,
+ b/.style={draw=ink,fill=pale,rounded corners=1.5pt,align=center,minimum height=10.5mm,text width=20.5mm,inner sep=1.5pt},
+ t/.style={draw=ink,dashed,fill=white,rounded corners=1.5pt,align=center,minimum height=9mm,inner sep=2.5pt}]
+\node[b,fill=sand] (a) {Satellite\\image};
+\node[b,right=of a] (f) {20 features\\per pixel};
+\node[b,right=of f] (r) {First forest\\30 trees};
+\node[b,right=of r] (o) {Object fill\\$K$-means};
+\node[b,right=of o] (s) {Shape check\\80 trees};
+\node[b,right=of s] (c) {Array\\completion};
+\node[b,fill=sand,right=of c] (e) {Area and\\capacity};
+\foreach \x/\y in {a/f,f/r,r/o,o/s,s/c,c/e} \draw[->,ink,thick] (\x)--(\y);
+\node[t,below=5.5mm of r,text width=43mm] (t1) {Training pixels, about eight\\background pixels per panel pixel};
+\node[t,below=5.5mm of s,text width=43mm] (t2) {Out-of-fold candidate regions\\from the training images};
+\draw[->,ink,dashed] (t1)--(r); \draw[->,ink,dashed] (t2)--(s);
+\end{tikzpicture}
+\caption{The detector. Solid arrows show how a new image is processed and dashed arrows show the training data of the two forests. The object fill is used for the Bengaluru detector only.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Pixel Features}
+Each pixel is described by 20 features in four groups: nine colour features, five texture features, two geometry features (edge density and line alignment) and four context features that compare a pixel with its surroundings. They are computed over windows with a fixed size on the ground (1.2, 4.8 and 12~m), so that a feature describes a similar physical area at every image resolution.
+
+\subsection{Class Imbalance}
+Training on every pixel would let the background dominate. From each training image we draw up to 2,500 panel pixels and about eight background pixels for each of them. In the public datasets, 60\% of the background sample consists of \emph{hard negatives}, taken from the darkest and bluest background pixels, such as shadows and dark roofs. Hard negatives are not used for Bengaluru, because dark pixels outside an unverified outline may be unlabelled panels. For Connecticut this gives <<n_px>> pixels, of which a random sample of at most 200,000 is used to fit each model. The $k$-nearest neighbours classifier stores 8,000 of them.
+
+\subsection{Classifiers and Overfitting}
+We compare a decision tree, bagging~\cite{bagging}, random forest~\cite{forest}, multi-class AdaBoost~\cite{samme}, $k$-nearest neighbours, Gaussian naive Bayes and logistic regression. Trees are grown by choosing the split with the largest decrease in Gini impurity
+\begin{equation}
+G(S)=1-\sum_{c} p_c^2 ,
+\end{equation}
+where $p_c$ is the share of class $c$ in the set of training pixels $S$. The random forest has 30 trees with a maximum depth of 14 and at least three training pixels per leaf, and considers four randomly chosen features at each split.
+
+Fig.~\ref{fig:depth} shows why depth must be limited. On a small sample of <<d_n>> training pixels, a tree of depth 20 reaches an F1 score of <<d_tr>> on its training photos but <<d_te>> on photos it has not seen. The depth with the best validation score, <<d_best>>, gives <<d_best_te>>, and a random forest gives <<d_rf>>. The validation score falls only slightly at large depths, so one validation set may hide such a failure. These scores use a sample with one panel pixel in four and are therefore much higher than the scores on complete images in Section~\ref{sec:results}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/depth.pdf}
+\caption{Overfitting of a single decision tree on a small, balanced pixel sample. Training, validation and test pixels come from different photos.}
+\label{fig:depth}
+\end{figure}
+
+\subsection{From Pixels to Candidate Regions}
+The panel probabilities are thresholded and cleaned with morphological opening and closing, and regions below 2~m$^2$ are removed. In Bengaluru the first forest often marked only the edges of large arrays, because their interiors are uniform. An object fill corrects this. $K$-means clustering of the smoothed colours, followed by connected components, divides the image into segments, and a segment is marked completely when its mean panel probability is at least 0.25. On the validation chips this raised pixel F1 from <<fill0>> to <<fill1>>.
+
+\subsection{Shape Check}
+\label{sec:shape}
+A pixel classifier cannot tell whether a dark patch has the outline of a panel or of a vehicle. We therefore let the first forest propose regions with a low threshold and train a second random forest (80 trees, maximum depth 10) to accept or reject each one. It uses 20 measurements of a region, including area, side lengths, contrast with the surroundings, regularity of rows, votes of the first forest and the number of neighbours with the same direction.
+
+The second forest must not learn from regions that the first forest has already seen in training. We divide the training images into three folds and propose the regions of each fold with a first forest trained on the other two. A region is a positive example if at least 30\% of it is labelled as panel. For Bengaluru this gives <<blobs>> regions, of which <<real>> are panels. The proposal threshold and the acceptance threshold are chosen on the validation images.
+
+\subsection{Array Completion and Capacity}
+Panels are often detected in parts. A weaker region is kept if it lies within 6~m of an accepted region and agrees with it in colour and direction. Each region then grows to pixels of similar colour inside its smallest enclosing rectangle. Regions less than 3~m apart form one installation. Capacity is estimated from the panel area with a typical value of 0.2~kW/m$^2$, which we have not checked against measured capacities.
+
+\section{Evaluation}
+We report precision $P$, recall $R$ and
+\begin{equation}
+F_1=\frac{2PR}{P+R}
+\end{equation}
+at two levels. At \emph{pixel level} they measure how well the panel area is outlined. At \emph{installation level} a true installation is found if at least 10\% of its area is detected, and a detection is correct if it touches a true panel. This rule is lenient. It asks whether an installation would be flagged for an inventory, and not whether its outline is exact.
+
+The decision threshold of each model maximizes the mean of the two F1 scores on the validation images. Pixel F1 alone is dominated by a few large solar farms, and installation F1 alone ignores outlines. Scores are pooled over all test images. We also give 95\% bootstrap intervals over test tiles for Connecticut and 95\% Wilson intervals for the small Bengaluru counts.
+
+\section{Results}
+\label{sec:results}
+\subsection{Comparison of Classifiers}
+Table~\ref{tab:models} compares the classifiers on the 30 Connecticut test tiles. Random forest has the best installation F1 (<<rf_o>>) and bagging has the best pixel F1 (<<bg_p>>) because it recovers more of the panel area. AdaBoost is precise but recovers only <<ad_r>> of the panel pixels. Naive Bayes is weakest (installation F1 <<nb_o>>). A likely reason is that many of our colour features are strongly correlated, which violates its independence assumption. The differences among the leading models should not be overstated: the mean pixel F1 per tile has a 95\% interval of <<rf_ci>> for random forest and <<bg_ci>> for bagging. We use random forest in the remaining experiments because it raises fewer false alarms than bagging.
+
+\begin{table}[t]
+\caption{Classifiers on 30 Connecticut Test Tiles}
+\label{tab:models}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}l@{\hspace{7pt}}ccc@{\hspace{10pt}}ccc@{}}
+\hline
+ & \multicolumn{3}{c}{\textbf{Pixel}} & \multicolumn{3}{c}{\textbf{Installation}} \\
+\textbf{Classifier} & $P$ & $R$ & $F_1$ & $P$ & $R$ & $F_1$ \\ \hline
+<<t_models>>
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Importance of the Feature Groups}
+We retrained the random forest without one feature group at a time (Fig.~\ref{fig:ablation}). Texture matters most. Without it, pixel F1 falls from <<ab_all>> to <<ab_tex>> at 0.30~m and from <<ab_all8>> to <<ab_tex8>> at 0.80~m, and texture alone reaches <<ab_only>> at 0.30~m. Removing colour or geometry does not reduce pixel F1. Without geometry it even rises to <<ab_geo>>, so these features could be dropped in a simpler model.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/ablation.pdf}
+\caption{Loss in pixel F1 when one feature group is removed. A negative value means that the score improved.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Transfer Between Regions}
+Table~\ref{tab:transfer} shows random forests trained on one source and tested on another. The mean pixel F1 is <<w_mean>> within a source and <<x_mean>> across sources. The best transfer, from Connecticut to Germany, reaches <<x_best>>, but the reverse direction fails. Differences in roofs, light, season and sensor all change the distribution of the features, and our experiments do not separate these causes.
+
+A few corrections do not solve the problem. We added up to 200 simulated clicks from Modesto to the Connecticut training set, each represented by nine labelled pixels with 20 times the normal weight. The decision threshold was fixed at 0.5 for this test. Pixel F1 was <<cl0>> before and <<cl2>> after the corrections, compared with <<clt>> for a detector trained on Modesto itself with a tuned threshold.
+
+\begin{table}[t]
+\caption{Transfer Between Sources (Pixel $F_1$ / Installation $F_1$)}
+\label{tab:transfer}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}l@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{}}
+\hline
+ & \multicolumn{4}{c}{\textbf{Tested on}} \\
+\textbf{Trained on} & Connecticut & Modesto & Germany & China \\ \hline
+<<t_transfer>>
+\hline
+\end{tabular}
+
+\vspace{3pt}\parbox{0.94\columnwidth}{\footnotesize Bold: trained and tested on the same source. Pairs that include China use 0.80~m per pixel.}
+\end{table}
+
+\subsection{Effect of Image Resolution}
+We simulated coarser sensors by averaging the Connecticut images to between 0.40 and 1.20~m per pixel. Predictions were always scored against the original labels, so that small installations did not disappear from the ground truth. Fig.~\ref{fig:resolution} shows the mean of bagging, random forest and a decision tree.
+
+When the detector is retrained at each resolution, installation F1 is <<r3>> at 0.30~m, <<r8>> at 0.80~m and <<r12>> at 1.20~m. When a detector trained at 0.30~m is applied at 0.80~m without retraining, installation F1 is <<t8>>, and pixel F1 is <<tp8>> instead of <<p8>>. Installations over 60~m$^2$ are found in <<lg_lo>> to <<lg_hi>> of cases across all resolutions, but those under 15~m$^2$ only in <<sm_lo>> to <<sm_hi>>. The small group has only 43 installations, and its recall shows no clear trend with resolution. Repeating the experiment with real 0.31~m satellite images of Germany gave a similar pattern: installation F1 was <<c3>> at 0.31~m and <<c8>> at 0.80~m with retraining, and <<ct8>> without.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/resolution.pdf}
+\caption{Effect of resolution on Connecticut, as the mean of three classifiers: (a) pixel F1, (b) installation F1, and (c) share of installations found by size after retraining, with the number of installations in brackets.}
+\label{fig:resolution}
+\end{figure*}
+
+\subsection{Case Study in Bengaluru}
+The detectors trained in Connecticut and Germany found none of the 17 campus installations. The detector trained on the three other Bengaluru areas, with object fill, found <<s1fk>> (<<s1f>>, interval <<s1fi>>). However, only <<s1ck>> of its <<s1n>> detections were correct (<<s1c>>). Fig.~\ref{fig:rvce}(a) shows the false alarms, which include dark roofs, vehicles and shaded ground.
+
+Table~\ref{tab:shape} shows the effect of the second stage. On the campus, precision rises to <<s2c>> (<<s2ck>> of <<s2n>> detections, interval <<s2ci>>) and installation F1 from <<s1o>> to <<s2o>>. The cost is recall, which falls to <<s2f>> (<<s2fk>> of 17, interval <<s2fi>>). The intervals are wide because the test set is small.
+
+The scores also depend on how densely the probability map is sampled before it is interpolated to full size. The results above use the grid with which the thresholds were chosen (150,000 points per image). Table~\ref{tab:grid} repeats the test with the same models on denser grids. The second stage raises precision and installation F1 on all three grids, but both the gain and the loss of recall vary considerably. We therefore treat the direction of the change as the result, and not its exact size.
+
+On Connecticut, where the first forest is already fairly precise, the second stage raises precision from <<k1c>> to <<k2c>> but lowers recall from <<k1f>> to <<k2f>>. Installation F1 changes from <<k1o>> to <<k2o>>, while completion helps pixel F1 rise from <<k1p>> to <<k2p>>. The shape check is thus most useful where false alarms are the main problem.
+
+\begin{table}[t]
+\caption{Effect of the Second Stage}
+\label{tab:shape}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lcccc@{}}
+\hline
+ & \multicolumn{3}{c}{\textbf{Installation}} & \textbf{Pixel} \\
+\textbf{Detector} & $R$ & $P$ & $F_1$ & $F_1$ \\ \hline
+<<t_shape>>
+\hline
+\end{tabular}
+
+\vspace{3pt}\parbox{0.94\columnwidth}{\footnotesize Each row adds one step to the row above. The first forest includes the object fill for the RVCE campus.}
+\end{table}
+
+\begin{table}[t]
+\caption{Campus Scores on Three Prediction Grids}
+\label{tab:grid}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lcccccc@{}}
+\hline
+ & \multicolumn{3}{c}{\textbf{First forest}} & \multicolumn{3}{c}{\textbf{Full detector}} \\
+\textbf{Grid points} & $R$ & $P$ & $F_1$ & $R$ & $P$ & $F_1$ \\ \hline
+<<t_grid>>
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/rvce.pdf}
+\caption{Detections on the RVCE campus. Black lines are the AI-drafted labels, blue areas are correct detections, and orange areas marked with circles are false alarms. Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community.}
+\label{fig:rvce}
+\end{figure*}
+
+\subsection{Learning Without Labels}
+We also clustered the pixel features of each Connecticut tile with $K$-means ($K=6$), without labels. Even when the best cluster of each tile was selected with the help of the labels, its mean F1 score was only <<km>>. Panels share clusters with roads, shadows and dark roofs. Clustering is useful for completing regions, but supervision is needed to find them.
+
+\section{Discussion}
+\subsection{Lessons}
+The experiments point to three practical lessons. First, the measure must fit the problem: accuracy hides failure on rare classes, and pixel and installation scores can rank models differently. Second, errors should decide the next model. Many false alarms on the campus had the colour of a panel but the wrong shape, which led to the second forest. Third, a detector should be trained on images from the region and sensor where it will be used.
+
+\subsection{Limitations}
+\begin{itemize}
+\item \emph{Labels:} The Bengaluru outlines are AI-drafted and unverified. Errors in them affect both training and test scores.
+\item \emph{Test set:} The campus is a single image with 17 installations. It was also viewed during development, so its scores may be optimistic.
+\item \emph{Repetition:} Each model was trained with one split and one random seed. We did not test whether the differences between models are statistically significant.
+\item \emph{Baseline:} We did not train a deep network such as U-Net~\cite{unet} on the same data, so we make no claim about relative performance.
+\item \emph{Sensitivity:} The campus scores change with the prediction grid, which suggests that the thresholds are not yet robust.
+\end{itemize}
+
+\section{Conclusion}
+We presented an interpretable detector of solar installations built from classical learning algorithms. Tree ensembles performed best among seven classifiers, and texture was the most useful group of features. Detectors failed when moved between regions and lost accuracy when moved between resolutions without retraining. On a campus in Bengaluru, local training data made detection possible, and a second forest that checks shapes removed most false alarms at the cost of missed arrays. Future work will verify the Bengaluru labels, add test sites that were not seen during development, and compare the detector with a deep network.
+
+\section*{Data and Code Availability}
+The code, the saved results and samples of the public datasets are available at \url{https://github.com/TheClazer/SolarScope}. The Esri images are not redistributed.
+
+\section*{Acknowledgment}
+The authors thank the creators of the public datasets used in this work.
+% IEEE requires AI-generated text, figures, images or code to be disclosed here, naming the tool and the sections that used it.
+
+\IEEEtriggeratref{10}
+\begin{thebibliography}{00}
+\bibitem{bradbury} K. Bradbury \emph{et al.}, ``Distributed solar photovoltaic array location and extent dataset for remote sensing object identification,'' \emph{Sci. Data}, vol. 3, Art. no. 160106, 2016, doi: 10.1038/sdata.2016.106.
+\bibitem{deepsolar} J. Yu, Z. Wang, A. Majumdar, and R. Rajagopal, ``DeepSolar: A machine learning framework to efficiently construct a solar deployment database in the United States,'' \emph{Joule}, vol. 2, no. 12, pp. 2605--2617, 2018, doi: 10.1016/j.joule.2018.11.021.
+\bibitem{malofcnn} J. M. Malof, L. M. Collins, K. Bradbury, and R. G. Newell, ``A deep convolutional neural network and a random forest classifier for solar photovoltaic array detection in aerial imagery,'' in \emph{Proc. IEEE Int. Conf. Renewable Energy Res. Appl. (ICRERA)}, 2016, pp. 650--654, doi: 10.1109/ICRERA.2016.7884415.
+\bibitem{mapping} J. M. Malof, B. Li, B. Huang, K. Bradbury, and A. Streltsov, ``Mapping solar array location, size, and capacity using deep learning and overhead imagery,'' 2019, \emph{arXiv:1902.10895v1}.
+\bibitem{huconn} W. Hu \emph{et al.}, ``Connecticut solar PV semantic segmentation dataset,'' figshare, 2022, doi: 10.6084/m9.figshare.18982199.
+\bibitem{jiang} H. Jiang \emph{et al.}, ``Multi-resolution dataset for photovoltaic panel segmentation from satellite and aerial imagery,'' \emph{Earth Syst. Sci. Data}, vol. 13, no. 11, pp. 5389--5401, 2021, doi: 10.5194/essd-13-5389-2021.
+\bibitem{clark} C. N. Clark and F. Pacifici, ``A solar panel dataset of very high resolution satellite imagery to support the Sustainable Development Goals,'' \emph{Sci. Data}, vol. 10, Art. no. 636, 2023, doi: 10.1038/s41597-023-02539-8.
+\bibitem{kasmidata} G. Kasmi \emph{et al.}, ``A crowdsourced dataset of aerial images with annotated solar photovoltaic arrays and installation metadata,'' \emph{Sci. Data}, vol. 10, Art. no. 59, 2023, doi: 10.1038/s41597-023-01951-4.
+\bibitem{ortiz} A. Ortiz \emph{et al.}, ``An artificial intelligence dataset for solar energy locations in India,'' \emph{Sci. Data}, vol. 9, Art. no. 497, 2022, doi: 10.1038/s41597-022-01499-9.
+\bibitem{malof} J. M. Malof, K. Bradbury, L. M. Collins, and R. G. Newell, ``Automatic detection of solar photovoltaic arrays in high resolution aerial imagery,'' \emph{Appl. Energy}, vol. 183, pp. 229--240, 2016, doi: 10.1016/j.apenergy.2016.08.191.
+\bibitem{kasmirel} G. Kasmi, L. Dubus, Y.-M. Saint-Drenan, and P. Blanc, ``Space-scale exploration of the poor reliability of deep learning models: The case of the remote sensing of rooftop photovoltaic systems,'' \emph{Environ. Data Sci.}, vol. 4, Art. no. e22, 2025, doi: 10.1017/eds.2025.13.
+\bibitem{blaschke} T. Blaschke, ``Object based image analysis for remote sensing,'' \emph{ISPRS J. Photogramm. Remote Sens.}, vol. 65, no. 1, pp. 2--16, 2010, doi: 10.1016/j.isprsjprs.2009.06.004.
+\bibitem{wolpert} D. H. Wolpert, ``Stacked generalization,'' \emph{Neural Netw.}, vol. 5, no. 2, pp. 241--259, 1992, doi: 10.1016/S0893-6080(05)80023-1.
+\bibitem{bagging} L. Breiman, ``Bagging predictors,'' \emph{Mach. Learn.}, vol. 24, no. 2, pp. 123--140, 1996, doi: 10.1007/BF00058655.
+\bibitem{forest} L. Breiman, ``Random forests,'' \emph{Mach. Learn.}, vol. 45, no. 1, pp. 5--32, 2001, doi: 10.1023/A:1010933404324.
+\bibitem{samme} J. Zhu, H. Zou, S. Rosset, and T. Hastie, ``Multi-class AdaBoost,'' \emph{Stat. Interface}, vol. 2, no. 3, pp. 349--360, 2009, doi: 10.4310/SII.2009.v2.n3.a8.
+\bibitem{unet} O. Ronneberger, P. Fischer, and T. Brox, ``U-Net: Convolutional networks for biomedical image segmentation,'' in \emph{Medical Image Computing and Computer-Assisted Intervention (MICCAI)}, 2015, pp. 234--241, doi: 10.1007/978-3-319-24574-4\_28.
+\end{thebibliography}
+
+\end{document}

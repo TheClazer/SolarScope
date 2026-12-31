@@ -22,7 +22,7 @@ Unlike the sets above, they have no open licence, so they are not shared here. T
 
 ## Credits
 
-- **Connecticut (SolarMapper).** figshare 18982199, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Files unchanged. Method: J. Wang et al., "SolarMapper", 2019.
+- **Connecticut (SolarMapper).** figshare 18982199, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Files unchanged. Dataset: W. Hu et al., 2022. Method: J. M. Malof et al., "Mapping solar array location, size, and capacity using deep learning and overhead imagery", arXiv:1902.10895, 2019.
 - **Modesto.** K. Bradbury et al., "Distributed solar photovoltaic array location and extent dataset for remote sensing object identification", *Scientific Data* 3, 160106, 2016. figshare 3385780, CC0. Cropped, saved as JPEG, and masks drawn from the published polygons.
 - **Jiang PV08.** H. Jiang et al., "Multi-resolution dataset for photovoltaic panel segmentation from satellite and aerial imagery", *Earth System Science Data* 13, 5389–5401, 2021. zenodo 5171712, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Photos converted from BMP to JPEG, labels to PNG.
 - **WorldView-3.** C. N. Clark and F. Pacifici, "A solar panel dataset of very high resolution satellite imagery to support the Sustainable Development Goals", *Scientific Data* 10, 636, 2023. Labels: figshare 22081091, CC BY 4.0, unchanged. Chips converted from TIFF to JPEG.
